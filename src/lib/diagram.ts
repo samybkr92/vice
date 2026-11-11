@@ -6,7 +6,7 @@
 import type { Diagram } from "./ast";
 import { esc } from "./escape";
 
-const FONT = 'font-family="inherit" font-size="13"';
+const FONT = 'font-family="inherit"';
 
 function wrap(label: string, max = 22): string[] {
   const words = label.split(/\s+/).filter(Boolean);
@@ -24,11 +24,11 @@ function wrap(label: string, max = 22): string[] {
 
 function textLines(lines: string[], x: number, y: number, extra = ""): string {
   const start = y - ((lines.length - 1) * 16) / 2;
-  return lines.map((l, i) => `<text x="${x}" y="${start + i * 16}" text-anchor="middle" dominant-baseline="middle" ${FONT} ${extra} fill="var(--d-ink)">${esc(l)}</text>`).join("");
+  return lines.map((l, i) => `<text x="${x}" y="${start + i * 16}" text-anchor="middle" dominant-baseline="middle" ${FONT} font-size="13" ${extra} fill="var(--d-ink)">${esc(l)}</text>`).join("");
 }
 
-function frame(w: number, h: number, title: string, alt: string, body: string): string {
-  const id = "d" + hash(title + alt + w + h);
+function frame(uid: string, w: number, h: number, title: string, alt: string, body: string): string {
+  const id = "dg-" + uid.replace(/[^A-Za-z0-9_-]/g, "") + "-" + hash(title + alt + w + h);
   return (
     `<svg class="diagram-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-labelledby="${id}-t ${id}-d" xmlns="http://www.w3.org/2000/svg">` +
     `<title id="${id}-t">${esc(title)}</title><desc id="${id}-d">${esc(alt)}</desc>` +
@@ -63,7 +63,7 @@ function layers(ids: string[], edges: { from: string; to: string }[]): Map<strin
   return depth;
 }
 
-function layered(nodes: { id: string; label: string; shape?: string }[], edges: { from: string; to: string; label?: string }[], title: string, alt: string): string {
+function layered(uid: string, nodes: { id: string; label: string; shape?: string }[], edges: { from: string; to: string; label?: string }[], title: string, alt: string): string {
   const BW = 168;
   const BH = 58;
   const GX = 28;
@@ -126,10 +126,10 @@ function layered(nodes: { id: string; label: string; shape?: string }[], edges: 
     }
     body += textLines(wrap(n.label, n.shape === "decision" ? 16 : 22), p.x, p.y);
   }
-  return frame(W + 24, H, title, alt, body);
+  return frame(uid, W + 24, H, title, alt, body);
 }
 
-function sequence(d: Extract<Diagram, { kind: "sequence" }>): string {
+function sequence(uid: string, d: Extract<Diagram, { kind: "sequence" }>): string {
   const COL = 170;
   const W = d.actors.length * COL + 20;
   const top = 50;
@@ -156,10 +156,10 @@ function sequence(d: Extract<Diagram, { kind: "sequence" }>): string {
       body += `<text x="${(x(from) + x(to)) / 2}" y="${y - 9}" text-anchor="middle" ${FONT} font-size="12" fill="var(--d-ink)">${esc(k + 1 + ". " + lab)}</text>`;
     }
   });
-  return frame(W, H, d.title, d.alt, body);
+  return frame(uid, W, H, d.title, d.alt, body);
 }
 
-function bars(d: Extract<Diagram, { kind: "bars" }>): string {
+function bars(uid: string, d: Extract<Diagram, { kind: "bars" }>): string {
   const W = 620;
   const LW = 190;
   const row = 30;
@@ -170,29 +170,31 @@ function bars(d: Extract<Diagram, { kind: "bars" }>): string {
     const y = 8 + i * row;
     const w = Math.max(2, ((W - LW - 90) * b.value) / max);
     const lab = b.label.length > 26 ? b.label.slice(0, 25) + "…" : b.label;
-    body += `<text x="${LW - 10}" y="${y + 11}" text-anchor="end" dominant-baseline="middle" ${FONT} fill="var(--d-ink)">${esc(lab)}</text>`;
+    body += `<text x="${LW - 10}" y="${y + 11}" text-anchor="end" dominant-baseline="middle" ${FONT} font-size="13" fill="var(--d-ink)">${esc(lab)}</text>`;
     body += `<rect x="${LW}" y="${y}" width="${w}" height="22" rx="3" fill="var(--d-accent)"/>`;
     const val = `${Number.isInteger(b.value) ? b.value : b.value.toFixed(1)}${d.unit ?? ""}${b.note ? " · " + b.note : ""}`;
     body += `<text x="${LW + w + 8}" y="${y + 11}" dominant-baseline="middle" ${FONT} font-size="12" fill="var(--d-muted)">${esc(val)}</text>`;
   });
-  return frame(W, H, d.title, d.alt, body);
+  return frame(uid, W, H, d.title, d.alt, body);
 }
 
-export function renderDiagramSvg(d: Diagram): string {
+/** `uid` must be unique within the document so <title>/<marker> ids never collide. */
+export function renderDiagramSvg(d: Diagram, uid = "x"): string {
   switch (d.kind) {
     case "flow":
-      return layered(d.nodes, d.edges, d.title, d.alt);
+      return layered(uid, d.nodes, d.edges, d.title, d.alt);
     case "tree":
       return layered(
+        uid,
         d.nodes.map((n) => ({ id: n.id, label: n.label })),
         d.nodes.filter((n) => n.parent).map((n) => ({ from: n.parent!, to: n.id })),
         d.title,
         d.alt,
       );
     case "sequence":
-      return sequence(d);
+      return sequence(uid, d);
     case "bars":
-      return bars(d);
+      return bars(uid, d);
   }
 }
 

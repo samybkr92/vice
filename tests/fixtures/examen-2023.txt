@@ -1,0 +1,12 @@
+Examen final — Algorithmique et Structures de Données
+Année universitaire 2022/2023        Durée : 1h30
+Documents non autorisés.
+
+Exercice 1 (5 pts)
+Dérouler le tri fusion sur le tableau [8, 3, 5, 1, 9, 2] et calculer le nombre de comparaisons lors de chaque fusion.
+
+Exercice 2 (7 pts)
+Calculer un arbre couvrant minimal du graphe pondéré donné. Les sommets sont numérotés de 1 à 6 et les arêtes sont pondérées.
+
+Exercice 3 (8 pts)
+Appliquer l'algorithme de Dijkstra depuis le sommet 1 du graphe et calculer les plus courts chemins vers tous les sommets.

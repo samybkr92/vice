@@ -71,7 +71,7 @@ export function classifyFormat(text: string): QuestionFormat {
   if (has(/\b(montrer que|montrez que|demontrer|demontrez|prouver|prouvez|prove that|show that|justify rigorously|par recurrence|by induction)\b/)) return "proof";
   if (has(/\b(etablir|deduire|en deduire|derive|deduce|obtenir l'expression|retrouver la formule)\b/)) return "derivation";
   if (has(/\b(dessiner|dessinez|tracer le graphe|representer graphiquement|schematiser|draw|sketch|diagramme|schema)\b/)) return "drawing";
-  if (has(/^(.{0,60})\b(definir|definissez|donner la definition|qu'est[- ]ce qu|what is|define|enoncer|enoncez|state the|citer|citez|rappeler|list the|questions? de cours)\b/)) return "course-question";
+  if (has(/^([\s\S]{0,90})\b(definir|definissez|donner la definition|qu'est[- ]ce qu|what is|define|enoncer|enoncez|state the|citer|citez|rappeler|list the|questions? de cours)\b/)) return "course-question";
   if (has(/\b(calculer|calculez|determiner|determinez|evaluer|resoudre|resolvez|compute|calculate|find|solve|evaluate|trouver)\b/)) return "computation";
   if (has(/\b(comparer|comparez|discuter|commenter|expliquer|expliquez|interpreter|analyser|compare|discuss|explain|analy[sz]e)\b/)) return "analysis";
   return "other";
@@ -168,6 +168,8 @@ export interface Chapter {
   origin: "course-headings" | "td-series" | "course-files" | "single" | "student";
   /** Source pages that feed this chapter. */
   sources: { ref: string; fileId: string; pages: number[] }[];
+  /** For chapters found by heading: exact start/end (page, line) so two chapters on one page do not share text. */
+  span?: { fileId: string; from: [number, number]; to: [number, number] | null };
   prerequisites: string[];
   excluded?: boolean;
 }
@@ -186,21 +188,23 @@ export function buildOutline(files: SourceFile[]): Chapter[] {
   const tds = files.filter((f) => f.kind === "td").sort((a, b) => Number(a.series ?? 99) - Number(b.series ?? 99));
 
   // 1. Explicit chapter headings inside course files.
-  const found: { title: string; ref: string; fileId: string; page: number; num: string }[] = [];
+  const found: { title: string; ref: string; fileId: string; page: number; line: number; num: string }[] = [];
   for (const f of course)
     for (const p of f.pages)
-      for (const line of p.text.split("\n")) {
+      p.text.split("\n").forEach((line, li) => {
         const m = CHAPTER_HEADING.exec(line);
-        if (m && !/\.{4,}|\s\d{1,3}$/.test(line)) found.push({ title: m[2].trim().replace(/[.:]+$/, ""), ref: f.ref, fileId: f.id, page: p.pageNo, num: m[1] });
-      }
+        // Skip table-of-contents lines (dot leaders or a trailing page number).
+        if (m && !/\.{4,}|\s\d{1,3}$/.test(line)) found.push({ title: m[2].trim().replace(/[.:]+$/, ""), ref: f.ref, fileId: f.id, page: p.pageNo, line: li, num: m[1] });
+      });
   const distinct = found.filter((h, i) => found.findIndex((o) => o.num === h.num && o.fileId === h.fileId) === i);
   if (distinct.length >= 2) {
     return distinct.map((h, i) => {
       const next = distinct[i + 1];
       const file = course.find((f) => f.id === h.fileId)!;
-      const end = next && next.fileId === h.fileId ? Math.max(h.page, next.page - (next.page > h.page ? 1 : 0)) : file.pages.length;
-      const pages = file.pages.filter((p) => p.pageNo >= h.page && p.pageNo <= Math.max(end, h.page)).map((p) => p.pageNo);
-      return { key: `ch${i + 1}`, title: h.title, origin: "course-headings" as const, sources: [{ ref: h.ref, fileId: h.fileId, pages }], prerequisites: [] };
+      const sameFile = next && next.fileId === h.fileId;
+      const lastPage = sameFile ? (next.line === 0 ? Math.max(h.page, next.page - 1) : next.page) : Math.max(...file.pages.map((p) => p.pageNo));
+      const pages = file.pages.filter((p) => p.pageNo >= h.page && p.pageNo <= lastPage).map((p) => p.pageNo);
+      return { key: `ch${i + 1}`, title: h.title, origin: "course-headings" as const, sources: [{ ref: h.ref, fileId: h.fileId, pages }], span: { fileId: h.fileId, from: [h.page, h.line] as [number, number], to: sameFile ? ([next.page, next.line] as [number, number]) : null }, prerequisites: [] };
     });
   }
   // 2. One chapter per course file (typical "one PDF per chapter").
@@ -226,6 +230,28 @@ function titleOf(f: SourceFile): string {
   const first = f.pages[0]?.text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 8) ?? [];
   const heading = first.map((l) => CHAPTER_HEADING.exec(l)?.[2] ?? /^(?:td|s[ée]rie|tutorial)\s*(?:n[°o]\s*)?\d+\s*[:\-–—]\s*(.{3,80})$/i.exec(l)?.[1]).find(Boolean);
   return (heading ?? prettyName(f.filename)).trim().slice(0, 90);
+}
+
+/** The text that belongs to a chapter, page by page, trimmed to the chapter's span. */
+export function chapterPages(chapter: Chapter, files: SourceFile[]): { ref: string; fileId: string; filename: string; pageNo: number; text: string }[] {
+  const out: { ref: string; fileId: string; filename: string; pageNo: number; text: string }[] = [];
+  for (const s of chapter.sources) {
+    const file = files.find((f) => f.id === s.fileId);
+    if (!file) continue;
+    for (const page of file.pages) {
+      if (!s.pages.includes(page.pageNo)) continue;
+      let text = page.text;
+      const sp = chapter.span && chapter.span.fileId === file.id ? chapter.span : null;
+      if (sp) {
+        const lines = text.split("\n");
+        const start = page.pageNo === sp.from[0] ? sp.from[1] : 0;
+        const end = sp.to && page.pageNo === sp.to[0] ? sp.to[1] : lines.length;
+        text = lines.slice(start, end).join("\n").trim();
+      }
+      if (text) out.push({ ref: file.ref, fileId: file.id, filename: file.filename, pageNo: page.pageNo, text });
+    }
+  }
+  return out;
 }
 
 // ---- the analysis ---------------------------------------------------------------------
@@ -335,9 +361,7 @@ export function assignQuestions(files: SourceFile[], chapters: Chapter[]): Quest
   const assess = files.filter((f) => ["exam", "interro", "td", "tp"].includes(f.kind));
   const questions = assess.flatMap((f) => segmentQuestions(f));
   const fileOf = new Map(files.map((f) => [f.id, f]));
-  const chapterText = chapters.map((c) =>
-    tokens(c.title + " " + c.title + " " + c.sources.map((s) => fileOf.get(s.fileId)?.pages.filter((p) => s.pages.includes(p.pageNo)).map((p) => p.text).join(" ") ?? "").join(" ")),
-  );
+  const chapterText = chapters.map((c) => tokens(c.title + " " + c.title + " " + chapterPages(c, files).map((p) => p.text).join(" ")));
   const vecs = tfidf([...chapterText, ...questions.map((q) => tokens(q.text))]);
   const chapterVecs = vecs.slice(0, chapters.length);
   questions.forEach((q, i) => {

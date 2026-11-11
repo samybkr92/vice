@@ -6,7 +6,7 @@ import { renderSection } from "@/lib/render";
 import { checkClaim } from "@/lib/safe-eval";
 import { chapterPrompt, courseQuestionsPrompt, cramPrompt, drillsPrompt, mockPrompt, solvePrompt, tipsPrompt, wrapSource, type GenProblemT } from "../ai/prompts";
 import { ProviderError, estimateTokens, generateStructured, getProvider, type AiContext, type ModelProvider } from "../ai/provider";
-import { FORMAT_LABELS, PRIORITY_LABELS, type AnalysisResult, type Chapter, type Question, type TopicStat } from "../analysis";
+import { FORMAT_LABELS, PRIORITY_LABELS, chapterPages, type AnalysisResult, type Chapter, type Question, type TopicStat } from "../analysis";
 import { KIND_LABELS } from "../inventory";
 import type { JobCtx } from "../jobs";
 import { getAnalysis, getGuide, getModule, getSection, listSections, setGuideStatus, upsertSection, type GuideVersion, type Module, type VerificationItem, type VerificationReport } from "../repo";
@@ -124,15 +124,10 @@ interface Gen {
 function chapterSources(g: Gen, chapter: Chapter, budgetChars: number): string {
   const out: string[] = [];
   let used = 0;
-  for (const s of chapter.sources) {
-    const file = g.files.find((f) => f.id === s.fileId);
-    if (!file) continue;
-    for (const page of file.pages) {
-      if (!s.pages.includes(page.pageNo)) continue;
-      if (used + page.text.length > budgetChars) return out.join("\n") + `\n(Further pages of this chapter were not included because of length.)`;
-      out.push(wrapSource(`${file.ref}:p${page.pageNo}`, `${file.filename}, page ${page.pageNo}`, page.text));
-      used += page.text.length;
-    }
+  for (const page of chapterPages(chapter, g.files)) {
+    if (used + page.text.length > budgetChars) return out.join("\n") + `\n(Further pages of this chapter were not included because of length.)`;
+    out.push(wrapSource(`${page.ref}:p${page.pageNo}`, `${page.filename}, page ${page.pageNo}`, page.text));
+    used += page.text.length;
   }
   return out.join("\n");
 }
@@ -239,11 +234,10 @@ async function chapterSection(g: Gen, chapter: Chapter, topic: TopicStat): Promi
 
 function extractBlocks(g: Gen, chapter: Chapter): Block[] {
   const blocks: Block[] = [];
-  for (const s of chapter.sources) {
-    const file = g.files.find((f) => f.id === s.fileId);
-    if (!file) continue;
-    blocks.push(h(2, lit(file.filename)));
-    for (const page of file.pages.filter((x) => s.pages.includes(x.pageNo)).slice(0, 60)) blocks.push({ t: "quote", text: lit(page.text.slice(0, 5000)), ref: `${file.ref}:p${page.pageNo}` });
+  let file = "";
+  for (const page of chapterPages(chapter, g.files).slice(0, 80)) {
+    if (page.filename !== file) blocks.push(h(2, lit((file = page.filename))));
+    blocks.push({ t: "quote", text: lit(page.text.slice(0, 5000)), ref: `${page.ref}:p${page.pageNo}` });
   }
   if (!blocks.length) blocks.push(p("No course pages were matched to this chapter."));
   return blocks;

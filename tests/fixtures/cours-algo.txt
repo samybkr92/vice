@@ -1,0 +1,24 @@
+Université — Département d'Informatique
+Cours d'Algorithmique et Structures de Données
+
+Chapitre 1 : Algorithmes de tri
+
+Un algorithme de tri réordonne les éléments d'un tableau selon une relation d'ordre. Définition : un tri est stable s'il préserve l'ordre relatif des éléments de même clé.
+
+Le tri par insertion parcourt le tableau de gauche à droite et insère chaque élément à sa place dans la partie déjà triée. Sa complexité est quadratique dans le pire cas, linéaire lorsque le tableau est déjà trié.
+
+Le tri fusion divise le tableau en deux moitiés, trie récursivement chaque moitié puis fusionne les deux moitiés triées. La récurrence T(n) = 2T(n/2) + n donne une complexité en n log n. Le tri rapide choisit un pivot et partitionne le tableau autour du pivot.
+
+Théorème : tout tri par comparaisons effectue au moins n log n comparaisons dans le pire cas.
+
+Chapitre 2 : Graphes et parcours
+
+Un graphe est un couple (S, A) où S est un ensemble de sommets et A un ensemble d'arêtes. Définition : le degré d'un sommet est le nombre d'arêtes incidentes à ce sommet.
+
+Un graphe peut être représenté par une matrice d'adjacence ou par des listes d'adjacence. Le parcours en largeur explore les sommets par niveaux à l'aide d'une file. Le parcours en profondeur explore le plus loin possible le long de chaque branche à l'aide d'une pile ou de la récursivité.
+
+L'algorithme de Dijkstra calcule les plus courts chemins depuis une source dans un graphe à poids positifs. Un arbre couvrant minimal relie tous les sommets avec un poids total minimal.
+
+Chapitre 3 : Tables de hachage
+
+Une table de hachage associe des clés à des valeurs à l'aide d'une fonction de hachage. Une collision se produit lorsque deux clés distinctes ont la même valeur de hachage. La résolution par chaînage place les éléments en collision dans une liste. Le facteur de charge est le rapport entre le nombre d'éléments et la taille de la table.

@@ -8,7 +8,7 @@ const num = (v: string | undefined, d: number) => {
 
 /** Read lazily so tests can point DATA_DIR / AI_PROVIDER somewhere else per run. */
 export const config = {
-  get dataDir() { return path.resolve(process.env.DATA_DIR || ".data"); },
+  get dataDir() { return path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR || ".data"); },
   get aiProvider() { return (process.env.AI_PROVIDER || "none") as "none" | "anthropic" | "openai-compatible" | "fixture"; },
   get anthropicModel() { return process.env.ANTHROPIC_MODEL || "claude-opus-5-5"; },
   get openaiBaseUrl() { return (process.env.OPENAI_COMPAT_BASE_URL || "").replace(/\/+$/, ""); },
