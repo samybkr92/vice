@@ -184,7 +184,8 @@ export async function deleteFile(userId: string, fileId: string) {
   await storage().delete(f.storageKey);
   audit(userId, "file.delete", fileId);
 }
-export const isUsable = (f: FileRec) => f.status === "ready" && !f.excluded;
+/** Readable and not set aside. A duplicate counts only if the student explicitly re-included it. */
+export const isUsable = (f: FileRec) => (f.status === "ready" || f.status === "duplicate") && !f.excluded;
 
 // ---- analysis ---------------------------------------------------------------------------
 

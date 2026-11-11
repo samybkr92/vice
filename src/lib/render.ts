@@ -169,7 +169,7 @@ function renderSimple(b: SimpleBlock, opts: RenderOptions, idPrefix: string, use
       return `<blockquote class="source-quote" dir="auto"><p>${renderInline(b.text, opts)}</p><footer>${citation(b.ref, { ...opts, prefs: { ...opts.prefs, organization: { ...opts.prefs.organization, citationStyle: "inline" } } })}</footer></blockquote>`;
     case "diagram":
       if (!opts.prefs.sections.enabled.diagrams) return `<p class="diagram-text"><strong>${esc(b.title)}.</strong> ${esc(b.alt)}</p>`;
-      return `<figure class="diagram"><div class="diagram-scroll" tabindex="0">${renderDiagramSvg(b)}</div><figcaption><strong>${esc(b.title)}.</strong> ${esc(b.alt)}</figcaption></figure>`;
+      return `<figure class="diagram"><div class="diagram-scroll" tabindex="0">${renderDiagramSvg(b, uniqueId(idPrefix + "-fig", used))}</div><figcaption><strong>${esc(b.title)}.</strong> ${esc(b.alt)}</figcaption></figure>`;
   }
 }
 
@@ -332,4 +332,32 @@ ${body}
 </main>
 </body>
 </html>`;
+}
+
+export interface ProblemParts {
+  id: string;
+  label: string;
+  marks: number;
+  badge: { cls: string; text: string };
+  statementHtml: string;
+  hintHtml: string | null;
+  solutionHtml: string;
+  scheme: { step: string; marks: number }[];
+}
+
+/** Problems of one section split into parts, for practice mode (statement first, solution on reveal). */
+export function renderProblemParts(section: GuideSection, opts: RenderOptions): ProblemParts[] {
+  const used = new Set<string>();
+  return section.content.blocks
+    .filter((b): b is Problem => b.t === "problem")
+    .map((p) => ({
+      id: p.id,
+      label: p.label,
+      marks: p.marks ?? 1,
+      badge: provenanceLabel(p.provenance, opts),
+      statementHtml: p.statement.map((b) => renderSimple(b, opts, "pr-" + slugify(p.id), used)).join(""),
+      hintHtml: p.hint && opts.prefs.assessment.hints ? `<p dir="auto">${renderInline(p.hint, opts)}</p>` : null,
+      solutionHtml: p.solution.length ? p.solution.map((b) => renderSimple(b, opts, "prs-" + slugify(p.id), used)).join("") : `<p class="no-solution">No solution is included for this item.</p>`,
+      scheme: (p.markingScheme ?? []).map((m) => ({ step: m.step.replace(/[*`$]/g, ""), marks: m.marks })),
+    }));
 }

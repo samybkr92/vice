@@ -1,0 +1,14 @@
+TD n° 2 : Graphes et parcours
+Année universitaire 2023/2024
+
+Exercice 1
+Dessiner le graphe dont la matrice d'adjacence est donnée puis calculer le degré de chaque sommet.
+
+Exercice 2
+Dérouler le parcours en largeur depuis le sommet A et donner l'ordre de visite des sommets.
+
+Exercice 3
+Appliquer l'algorithme de Dijkstra depuis la source S et calculer les plus courts chemins vers tous les sommets.
+
+Exercice 4
+Écrire un algorithme de parcours en profondeur récursif sur un graphe représenté par listes d'adjacence.

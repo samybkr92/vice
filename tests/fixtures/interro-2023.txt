@@ -1,0 +1,8 @@
+Interrogation n° 1 — Algorithmique
+Année universitaire 2023/2024       Durée : 30 min
+
+Exercice 1 (5 pts)
+Dérouler le tri par insertion sur le tableau [4, 7, 1, 3] en donnant l'état du tableau après chaque insertion.
+
+Exercice 2 (5 pts)
+Calculer le degré de chaque sommet du graphe donné par sa matrice d'adjacence.

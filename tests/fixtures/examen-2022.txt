@@ -1,0 +1,12 @@
+Examen final — Algorithmique et Structures de Données
+Année universitaire 2021/2022        Durée : 1h30
+Documents non autorisés. Calculatrice non autorisée.
+
+Exercice 1 (4 pts)
+Questions de cours. Définir un tri stable. Énoncer le théorème sur la borne inférieure des tris par comparaisons.
+
+Exercice 2 (8 pts)
+Appliquer l'algorithme de Dijkstra sur le graphe suivant depuis le sommet A. Calculer les plus courts chemins et donner l'état de la file à chaque étape. Les sommets sont A, B, C, D, E avec des arêtes pondérées.
+
+Exercice 3 (8 pts)
+Dérouler le parcours en largeur puis le parcours en profondeur sur le graphe de l'exercice précédent depuis le sommet A. Donner l'ordre de visite des sommets.

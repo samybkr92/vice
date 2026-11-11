@@ -1,0 +1,5 @@
+Corrigé type de l'examen final 2022/2023 — Algorithmique
+
+Exercice 1 : le tri fusion divise [8, 3, 5] et [1, 9, 2]. Après fusion on obtient [1, 2, 3, 5, 8, 9]. Solution détaillée fusion par fusion.
+Exercice 2 : arbre couvrant minimal de poids 14 obtenu par l'algorithme de Kruskal.
+Exercice 3 : distances depuis le sommet 1 : 0, 2, 5, 6, 9, 11.
