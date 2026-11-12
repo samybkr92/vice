@@ -214,6 +214,21 @@ async function main() {
     await other.close();
   });
 
+  await step("bring your own key: providers listed with Claude first, bad keys refused, nothing echoed", async () => {
+    await page.goto(BASE + "/app/settings");
+    const names = await page.locator("main .stack > article h3").allInnerTexts();
+    assert(names.slice(0, 3).join("|") === "Instance default|Claude|Google Gemini", "provider order wrong: " + names.join("|"));
+    assert(["Kimi (Moonshot AI)", "Groq", "OpenRouter", "Mistral", "DeepSeek"].every((n) => names.includes(n)), "provider missing");
+    await page.locator("article", { hasText: "Google Gemini" }).getByRole("button", { name: "Add key" }).click();
+    await page.getByText(/commonly reserve the right/).waitFor();
+    await page.locator("#ai-gemini-key").fill("not a key with spaces");
+    await page.getByRole("button", { name: "Test and save" }).click();
+    await page.getByRole("alert").filter({ hasText: "does not look like an API key" }).waitFor();
+    const shown = await page.locator("main").evaluate((m) => [...m.querySelectorAll("p, .note, .pill, [role=alert]")].map((e) => e.textContent).join(" "));
+    assert(!shown.includes("not a key with spaces"), "typed key repeated in server feedback");
+    assert((await page.locator("#ai-gemini-key").getAttribute("type")) === "password", "key field is not masked");
+  });
+
   await step("exports: standalone HTML has no scripts", async () => {
     const id = guideUrl.split("/").pop();
     const res = await pageFetch(page, `/api/guides/${id}/export?view=1`);

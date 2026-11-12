@@ -68,6 +68,11 @@ const MIGRATIONS: string[] = [
   CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, action TEXT NOT NULL, target TEXT, at TEXT NOT NULL, meta_json TEXT NOT NULL DEFAULT '{}');
   CREATE TABLE rate_limits (key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL);
   `,
+  `
+  CREATE TABLE user_ai_keys (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, provider TEXT NOT NULL, key_enc TEXT NOT NULL, key_hint TEXT NOT NULL,
+    model TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, provider));
+  ALTER TABLE users ADD COLUMN ai_active TEXT NOT NULL DEFAULT 'operator';
+  `,
 ];
 
 type Globals = { __sgDb?: { db: DatabaseSync; file: string } };

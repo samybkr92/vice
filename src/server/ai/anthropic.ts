@@ -9,7 +9,7 @@ function mapError(e: unknown): ProviderError {
   if (e instanceof Anthropic.APIUserAbortError) return new ProviderError("cancelled", "Cancelled.");
   if (e instanceof Anthropic.APIConnectionTimeoutError) return new ProviderError("timeout", "The model request timed out.", true);
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new ProviderError("auth", "The model provider rejected the configured credentials.");
-  if (e instanceof Anthropic.RateLimitError) return new ProviderError("rate_limit", "The model provider is rate-limiting requests.", true);
+  if (e instanceof Anthropic.RateLimitError) return new ProviderError("rate_limit", "Anthropic is rate-limiting this key.", true);
   if (e instanceof Anthropic.APIConnectionError) return new ProviderError("unavailable", "Could not reach the model provider.", true);
   if (e instanceof Anthropic.APIError) {
     const status = e.status ?? 0;
@@ -25,10 +25,10 @@ function finish(msg: Anthropic.Message | Anthropic.Beta.BetaMessage): GenerateRe
   return { text, inputTokens: msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0), outputTokens: msg.usage.output_tokens };
 }
 
-export function anthropicProvider(): ModelProvider {
+export function anthropicProvider(opts: { apiKey?: string; model?: string; byok?: boolean } = {}): ModelProvider {
   // Our pipeline owns retries/backoff so that cancellation and budgets are honoured between attempts.
-  const client = new Anthropic({ maxRetries: 0, timeout: config.aiTimeoutMs });
-  const model = config.anthropicModel;
+  const client = new Anthropic({ maxRetries: 0, timeout: config.aiTimeoutMs, ...(opts.apiKey ? { apiKey: opts.apiKey } : {}) });
+  const model = opts.model || config.anthropicModel;
   // Server-side refusal fallback (beta). Disable with ANTHROPIC_FALLBACKS=off, e.g. on Bedrock/Vertex.
   const useFallbacks = process.env.ANTHROPIC_FALLBACKS !== "off";
 
@@ -80,5 +80,5 @@ export function anthropicProvider(): ModelProvider {
     }
   }
 
-  return { id: "anthropic", model, label: `Claude (${model})`, realAI: true, generate, transcribe };
+  return { id: "anthropic", vendor: "Anthropic", model, label: `Claude (${model})${opts.byok ? " · your key" : ""}`, realAI: true, byok: opts.byok, generate, transcribe };
 }

@@ -5,7 +5,7 @@ import { GenerateForm, type ModulePlan } from "@/components/GenerateForm";
 import { JobPanel } from "@/components/JobPanel";
 import { PrefsEditor } from "@/components/PrefsEditor";
 import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
-import { estimateCost, projectTokensUsed, providerStatus } from "@/server/ai/provider";
+import { estimateCost, projectTokensUsed, providerStatusFor } from "@/server/ai/provider";
 import { config } from "@/server/config";
 import { buildPlan, estimatePlan } from "@/server/pipeline/generate";
 import { projectPrefs } from "@/server/repo";
@@ -16,7 +16,7 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
   const data = await loadProject((await params).id);
   const { user, project, analyses, guides, jobs } = data;
   const prefs = projectPrefs(user.id, project);
-  const st = providerStatus();
+  const st = providerStatusFor(user.id);
   const hasModel = st.configured;
   const plans: ModulePlan[] = analyses.map(({ module, run }) => {
     const base = { id: module.id, name: module.name, approved: !!run?.approvedAt, hasAnalysis: !!run, validated: !!run?.result.validated, existing: guides.filter((g) => g.moduleId === module.id).length };
@@ -56,8 +56,8 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
         <section aria-labelledby="mp-h">
           <h2 id="mp-h">Model</h2>
           <p className={`note ${st.configured && st.id !== "fixture" ? "" : "note-warn"}`}>
-            <strong>{st.label}{st.model ? ` · ${st.model}` : ""}.</strong> {st.note}
-            {st.configured && config.projectTokenBudget > 0 && <> This project has used {Math.round(used / 1000)}k of its {Math.round(config.projectTokenBudget / 1000)}k token budget.</>}
+            <strong>{st.label}{st.model ? ` · ${st.model}` : ""}.</strong> {st.note} <Link href="/app/settings#ai">Change model</Link>
+            {st.configured && !st.byok && config.projectTokenBudget > 0 && <> This project has used {Math.round(used / 1000)}k of its {Math.round(config.projectTokenBudget / 1000)}k token budget.</>}
             {st.id === "anthropic" && st.configured && <> Your documents are sent to the provider to write the guide. Study Grid does not use them to train shared models.</>}
           </p>
         </section>
@@ -73,7 +73,7 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
 
         <section aria-labelledby="go-h">
           <h2 id="go-h">Generate</h2>
-          {plans.some((p) => p.hasAnalysis) ? <GenerateForm projectId={project.id} modules={plans} hasModel={hasModel} priceKnown={st.priceIn != null && st.priceOut != null} /> : (
+          {plans.some((p) => p.hasAnalysis) ? <GenerateForm projectId={project.id} modules={plans} hasModel={hasModel} priceKnown={st.priceIn != null && st.priceOut != null} byokLabel={st.byok ? st.label : undefined} /> : (
             <div className="empty"><p>Run and approve the evidence analysis first.</p><Link className="btn btn-primary" href={`/app/projects/${project.id}/analysis`}>Go to analysis</Link></div>
           )}
         </section>

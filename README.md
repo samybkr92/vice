@@ -18,6 +18,9 @@ Requires Node >= 22.13. Data lives in `DATA_DIR` (default `.data`): SQLite plus 
 | `openai-compatible` | Any `/v1/chat/completions` endpoint (Ollama, vLLM, LM Studio): `OPENAI_COMPAT_*`. | your hardware |
 | `fixture` | Deterministic **test data, not AI**. Labelled as such everywhere. | none |
 
+### Bring your own key
+Students can add their own API key in **Settings → AI model**: Claude, Google Gemini, Kimi (Moonshot), Groq, OpenRouter, Mistral or DeepSeek, all treated the same by the pipeline (same checks, same "Generated" labels). Several have free tiers; the app shows each provider's tier note but cannot guarantee free access, model names or limits, which providers change. Each key is tested on save, encrypted at rest (AES-256-GCM, bound to the user and provider), never shown again, and used only for that student's jobs. Set `SECRETS_KEY` (`openssl rand -base64 32`) in production; otherwise a key file is generated in `DATA_DIR/secret.key`, which protects against a leaked database but not a leaked data directory. With a student's own key, their documents go to that provider under their own account terms (free tiers often allow training on inputs), so the UI warns before use. Calls are paced for free-tier request limits, honour `Retry-After`, and keep finished sections if a quota runs out. Free/small models have lower output caps (8–32k tokens) and return malformed structure more often; a failed section is marked failed, never guessed.
+
 Nothing is advertised as free or private unless configured: the app shows the active provider, a token estimate before generation, a per-project token budget, rate limits, retries with backoff, timeouts and cancellation.
 
 ## What is real vs. not yet

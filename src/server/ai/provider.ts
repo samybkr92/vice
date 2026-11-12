@@ -1,11 +1,15 @@
 import "server-only";
 import type { z } from "zod";
 import { config } from "../config";
+import { catalogEntry } from "@/lib/ai-catalog";
 import { get, now, rateLimit, run } from "../db";
+import { getUserAi, readUserKey } from "./user-keys";
 
 export type ProviderErrorKind = "rate_limit" | "timeout" | "auth" | "unavailable" | "malformed" | "truncated" | "refusal" | "budget" | "cancelled" | "not_configured";
 
 export class ProviderError extends Error {
+  /** From a Retry-After header, when the provider sent one. */
+  retryAfterMs?: number;
   constructor(
     public kind: ProviderErrorKind,
     message: string,
@@ -32,6 +36,10 @@ export interface GenerateResult {
 
 export interface ModelProvider {
   id: "anthropic" | "openai-compatible" | "fixture";
+  /** Who runs the model, for messages ("Google Gemini"). */
+  vendor?: string;
+  /** True when the student supplied the API key: usage is on their account, not the operator's. */
+  byok?: boolean;
   model: string;
   /** Shown to students wherever generated content appears. */
   label: string;
@@ -51,6 +59,9 @@ export interface ProviderStatus {
   note: string;
   priceIn: number | null;
   priceOut: number | null;
+  /** The student's own key is in use. */
+  byok?: boolean;
+  vendor?: string;
 }
 
 export function providerStatus(): ProviderStatus {
@@ -84,12 +95,73 @@ export function setProviderForTests(p: ModelProvider | null | undefined) {
   override = p;
 }
 
-export async function getProvider(): Promise<ModelProvider | null> {
+/** Status of what will actually run for this student: their own key if they chose one, else the instance default. */
+export function providerStatusFor(userId: string): ProviderStatus {
+  if (override !== undefined) return providerStatus();
+  const ai = getUserAi(userId);
+  const entry = ai.active === "operator" ? undefined : catalogEntry(ai.active);
+  const key = entry ? ai.keys.find((k) => k.provider === entry.id) : undefined;
+  if (!entry || !key) return providerStatus();
+  return {
+    id: entry.kind === "anthropic" ? "anthropic" : "openai-compatible",
+    configured: true,
+    label: `${entry.label} (your key)`,
+    model: key.model,
+    vendor: entry.label,
+    byok: true,
+    note: `${entry.tierNote} Requests use your own ${entry.label} key, so usage and limits are on your account. ${entry.caveat}`,
+    priceIn: null,
+    priceOut: null,
+  };
+}
+
+const lastCall = new Map<string, number>();
+const waitFor = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => (clearTimeout(t), reject(new ProviderError("cancelled", "Cancelled."))), { once: true });
+  });
+
+/** Spaces calls so a free-tier request-per-minute limit is not tripped by our own bursts. */
+export function paced(p: ModelProvider, key: string, minMs: number): ModelProvider {
+  if (!minMs) return p;
+  return {
+    ...p,
+    async generate(req) {
+      const t = Date.now();
+      const at = Math.max(t, (lastCall.get(key) ?? 0) + minMs);
+      lastCall.set(key, at);
+      if (at > t) await waitFor(at - t, req.signal);
+      return p.generate(req);
+    },
+  };
+}
+
+/** Build a provider from a student's key. Exported for the "test this key" button. */
+export async function buildUserProvider(providerId: string, apiKey: string, model: string, userId: string): Promise<ModelProvider> {
+  const entry = catalogEntry(providerId);
+  if (!entry) throw new ProviderError("not_configured", "Unknown provider.");
+  const base =
+    entry.kind === "anthropic"
+      ? (await import("./anthropic")).anthropicProvider({ apiKey, model, byok: true })
+      : (await import("./openai-compatible")).openAiCompatibleProvider({ label: `${entry.label} (${model}) · your key`, vendor: entry.label, baseUrl: entry.baseUrl!, apiKey, model, jsonMode: entry.jsonMode, maxOut: entry.maxOut, byok: true });
+  return paced(base, `${userId}:${providerId}`, entry.minIntervalMs);
+}
+
+export async function getProvider(userId?: string): Promise<ModelProvider | null> {
   if (override !== undefined) return override;
+  if (userId) {
+    const ai = getUserAi(userId);
+    if (ai.active !== "operator") {
+      const k = readUserKey(userId, ai.active);
+      if (k) return buildUserProvider(ai.active, k.apiKey, k.model, userId);
+      // The key could not be read (removed or master key changed): say so by falling back visibly, not silently.
+    }
+  }
   const st = providerStatus();
   if (!st.configured) return null;
   if (st.id === "anthropic") return (await import("./anthropic")).anthropicProvider();
-  if (st.id === "openai-compatible") return (await import("./openai-compatible")).openaiCompatibleProvider();
+  if (st.id === "openai-compatible") return (await import("./openai-compatible")).operatorCompatibleProvider();
   if (st.id === "fixture") return (await import("./fixture")).fixtureProvider();
   return null;
 }
@@ -148,7 +220,7 @@ async function callOnce(ctx: AiContext, req: Omit<GenerateRequest, "signal">): P
   const backoff = ctx.backoffMs ?? 1500;
   for (let attempt = 0; ; attempt++) {
     if (ctx.signal?.aborted) throw new ProviderError("cancelled", "Cancelled.");
-    if (config.projectTokenBudget > 0 && projectTokensUsed(ctx.projectId) >= config.projectTokenBudget)
+    if (!ctx.provider.byok && config.projectTokenBudget > 0 && projectTokensUsed(ctx.projectId) >= config.projectTokenBudget)
       throw new ProviderError("budget", "This project has used its model budget. Raise PROJECT_TOKEN_BUDGET or start a new project.");
     if (!rateLimit(`ai:${ctx.userId}`, 600, 3600)) throw new ProviderError("rate_limit", "Hourly model-call limit reached for this account. Try again later.");
     const timeout = AbortSignal.timeout(ctx.timeoutMs ?? config.aiTimeoutMs);
@@ -164,7 +236,7 @@ async function callOnce(ctx: AiContext, req: Omit<GenerateRequest, "signal">): P
       else if (timeout.aborted) err = new ProviderError("timeout", "The model took too long to respond.", true);
       else err = new ProviderError("unavailable", e instanceof Error ? e.message : "The model provider failed.", true);
       if (!err.retryable || attempt >= maxRetries) throw err;
-      await sleep(backoff * 2 ** attempt * (0.75 + Math.random() * 0.5), ctx.signal);
+      await sleep(Math.max(backoff * 2 ** attempt * (0.75 + Math.random() * 0.5), err.retryAfterMs ?? 0), ctx.signal);
     }
   }
 }

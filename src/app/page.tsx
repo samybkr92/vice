@@ -157,6 +157,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                 <h3>This instance right now</h3>
                 <p className="small"><span className={`pill ${st.configured && st.id !== "fixture" ? "pill-ok" : "pill-warn"}`}>{st.label}</span></p>
                 <p className="small muted">{st.note}</p>
+                <p className="small muted">You can also bring your own key (Claude, Gemini, Kimi, Groq, Mistral, DeepSeek, OpenRouter) in Settings. Usage and limits are then on your account, and free tiers can be slow or tightly limited.</p>
                 <p className="small muted" style={{ marginBottom: 0 }}>There are no paid plans and no payment flow yet. Billing is a later, separate phase.</p>
               </div>
             </div>

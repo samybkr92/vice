@@ -9,7 +9,7 @@ import { ProviderError, estimateTokens, generateStructured, getProvider, type Ai
 import { FORMAT_LABELS, PRIORITY_LABELS, chapterPages, type AnalysisResult, type Chapter, type Question, type TopicStat } from "../analysis";
 import { KIND_LABELS } from "../inventory";
 import type { JobCtx } from "../jobs";
-import { getAnalysis, getGuide, getModule, getSection, listSections, setGuideStatus, upsertSection, type GuideVersion, type Module, type VerificationItem, type VerificationReport } from "../repo";
+import { getAnalysis, getGuide, setGuideProvider, getModule, getSection, listSections, setGuideStatus, upsertSection, type GuideVersion, type Module, type VerificationItem, type VerificationReport } from "../repo";
 import { moduleSources } from "./analyze";
 import type { SourceFile } from "../analysis";
 
@@ -627,12 +627,14 @@ export async function generateJob(ctx: JobCtx) {
   const analysis = getAnalysis(userId, guide.analysisId).result;
   const prefs = guide.settings;
   const { files } = moduleSources(userId, projectId, module.id);
-  const provider = await getProvider();
+  const provider = await getProvider(userId);
   const ai: AiContext | null = provider ? { provider, userId, projectId, jobId: ctx.job.id, signal: ctx.signal } : null;
   const g: Gen = { ctx, ai, provider, analysis, prefs, module, files, guide };
   const plan = buildPlan(analysis, prefs);
   const weeklyHours = Number((ctx.job.payload.weeklyHours as number | undefined) ?? 0) || null;
 
+  // Record what actually runs (the student may have changed provider since they pressed Generate).
+  if (provider) setGuideProvider(userId, guideId, { id: provider.id, label: provider.label, model: provider.model, realAI: provider.realAI });
   setGuideStatus(userId, guideId, "generating");
   ctx.log(provider ? `Writing with ${provider.label}.` : "No model configured: building the evidence-based parts and source extracts only.");
   const done = new Map(listSections(userId, guideId).filter((s) => s.status === "ready").map((s) => [s.key, s]));

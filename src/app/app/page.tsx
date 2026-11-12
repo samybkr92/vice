@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/server/auth";
-import { providerStatus } from "@/server/ai/provider";
+import { providerStatusFor } from "@/server/ai/provider";
 import { all } from "@/server/db";
 import { getUserPrefs, listProjects } from "@/server/repo";
 import { PRESET_INFO, LANGUAGE_LABELS } from "@/lib/prefs";
@@ -11,7 +11,7 @@ export default async function Dashboard() {
   const user = await requireUser();
   const projects = listProjects(user.id);
   const { prefs } = getUserPrefs(user.id);
-  const st = providerStatus();
+  const st = providerStatusFor(user.id);
   const exams = all<{ name: string; exam_date: string; project_id: string; project: string }>(
     "SELECT m.name, m.exam_date, m.project_id, p.name AS project FROM modules m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? AND m.exam_date >= date('now') ORDER BY m.exam_date LIMIT 5", user.id);
   const recent = all<{ id: string; type: string; status: string; updated_at: string; project_id: string; project: string }>(
@@ -31,7 +31,7 @@ export default async function Dashboard() {
       </div>
       {!st.configured && (
         <p className="note note-warn">
-          <strong>No model provider is configured on this instance.</strong> You can upload, review the inventory and get the full evidence analysis. Guides will contain the analysis, your real papers and source extracts, but no written explanations, solutions, drills or mock papers until the operator configures a provider.
+          <strong>No model is set up.</strong> <Link href="/app/settings#ai">Add your own API key</Link> (Claude, Gemini, Kimi and others) or ask the operator to configure one. You can upload, review the inventory and get the full evidence analysis. Guides will contain the analysis, your real papers and source extracts, but no written explanations, solutions, drills or mock papers until a model is set up.
         </p>
       )}
       {st.id === "fixture" && <p className="note note-bad"><strong>Fixture provider active.</strong> Generated content is placeholder test data, not AI and not study material.</p>}
