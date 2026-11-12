@@ -270,6 +270,9 @@ export function createGuideVersion(userId: string, input: { projectId: string; m
   });
   return id;
 }
+export function setGuideProvider(userId: string, id: string, provider: GuideVersion["provider"]) {
+  run("UPDATE guide_versions SET provider_json = ? WHERE id = ? AND user_id = ?", JSON.stringify(provider), id, userId);
+}
 export function getGuide(userId: string, id: string): GuideVersion {
   const r = get<GuideRow>("SELECT * FROM guide_versions WHERE id = ? AND user_id = ?", id, userId);
   if (!r) throw new NotFound("guide");

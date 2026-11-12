@@ -21,7 +21,7 @@ export function moduleSources(userId: string, projectId: string, moduleId: strin
 export async function analyzeJob(ctx: JobCtx) {
   const { userId, projectId } = ctx.job;
   const modules = listModules(userId, projectId);
-  const provider = await getProvider();
+  const provider = await getProvider(userId);
   let done = 0;
   for (const m of modules) {
     ctx.checkpoint();

@@ -19,7 +19,7 @@ export interface ModulePlan {
   existing: number;
 }
 
-export function GenerateForm({ projectId, modules, hasModel, priceKnown }: { projectId: string; modules: ModulePlan[]; hasModel: boolean; priceKnown: boolean }) {
+export function GenerateForm({ projectId, modules, hasModel, priceKnown, byokLabel }: { projectId: string; modules: ModulePlan[]; hasModel: boolean; priceKnown: boolean; byokLabel?: string }) {
   const [picked, setPicked] = useState(() => new Set(modules.filter((m) => m.approved).map((m) => m.id)));
   const [state, setState] = useState<{ error?: string; ok?: string }>({});
   const [pending, start] = useTransition();
@@ -52,7 +52,11 @@ export function GenerateForm({ projectId, modules, hasModel, priceKnown }: { pro
           </tbody>
         </table>
       </div>
-      {hasModel ? (
+      {hasModel && byokLabel ? (
+        <p className="note">
+          Using <strong>{byokLabel}</strong>. Rough usage for the selected module(s): about <strong>{Math.round(tokens / 1000)}k tokens</strong> across {chosen.reduce((s, m) => s + m.modelSteps, 0)} model-written section(s). That counts against your own provider account: compare it with your free-tier or paid limits first. If a limit is hit, generation stops, finished sections are kept, and you can retry later. Calls are spaced to respect typical per-minute limits, so a free tier can be slow.
+        </p>
+      ) : hasModel ? (
         <p className="note">
           Rough usage for the selected module(s): about <strong>{Math.round(tokens / 1000)}k tokens</strong>
           {priceKnown ? <> , roughly <strong>${cost.toFixed(2)}</strong> at the configured price</> : <> . No price is configured on this instance, so no cost figure is shown</>}. This is an estimate from page counts and section counts, not a quote. Generation stops if the project budget is reached, and finished sections are kept.

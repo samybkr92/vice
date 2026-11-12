@@ -20,3 +20,4 @@ Next.js 16 (App Router) + TypeScript, `node:sqlite` for persistence, no external
 5. Originals are write-once (`wx`) and never modified; filenames are metadata, never paths.
 6. Generated items carry `provenance.origin` (`generated`/`fixture`) and are never labelled as from the student's files.
 7. A guide stores its settings snapshot; regenerate creates a new version.
+8. User API keys (`ai/user-keys.ts`, `ai/secrets.ts`): encrypted with AES-GCM bound to `user:provider`; plaintext exists only inside `readUserKey` → provider construction. Never return, log, export or put a key in an error message. Base URLs for user keys come only from `lib/ai-catalog.ts` (users cannot supply URLs, so no SSRF). BYOK usage is not held to the operator's token budget.

@@ -6,7 +6,9 @@ import { z } from "zod";
 import { applyPrefsPatch, type Prefs } from "@/lib/prefs";
 import { applyEdits, type AnalysisEdits } from "@/server/analysis";
 import { AuthError, checkCredentials, createUser, endSession, limitAuth, requireUser, startSession } from "@/server/auth";
-import { providerStatus } from "@/server/ai/provider";
+import { ProviderError, buildUserProvider, providerStatusFor } from "@/server/ai/provider";
+import { KeyInputError, readUserKey, removeUserKey, saveUserKey, setActiveAi, updateUserModel } from "@/server/ai/user-keys";
+import { catalogEntry } from "@/lib/ai-catalog";
 import { audit, rateLimit, run } from "@/server/db";
 import { FILE_KINDS } from "@/server/inventory";
 import { enqueueJob } from "@/server/jobs";
@@ -159,7 +161,7 @@ export async function startGenerationAction(projectId: string, moduleIds: string
   const project = getProject(user.id, projectId);
   if (!rateLimit(`gen:${user.id}`, 20, 3600)) return { error: "Too many generations started this hour. Try again later." };
   const prefs = projectPrefs(user.id, project);
-  const st = providerStatus();
+  const st = providerStatusFor(user.id);
   const modules = listModules(user.id, projectId).filter((m) => moduleIds.includes(m.id));
   if (!modules.length) return { error: "Choose at least one module." };
   for (const m of modules) {
@@ -194,3 +196,96 @@ export async function deleteAccountAction(_: FormState, fd: FormData): Promise<F
   await endSession();
   redirect("/?deleted=1");
 }
+
+// ---- bring-your-own-key ---------------------------------------------------------------------
+
+const friendly = (e: unknown) => (e instanceof ProviderError || e instanceof KeyInputError ? e.message : "That did not work. Check the key and try again.");
+
+/** One tiny request through the same adapter the pipeline uses. */
+async function probe(userId: string, provider: string, apiKey: string, model: string): Promise<void> {
+  const p = await buildUserProvider(provider, apiKey, model, userId);
+  const res = await p.generate({ task: "probe", system: "Reply with the JSON object {\"ok\":true} and nothing else.", user: "Reply now.", maxTokens: 200, signal: AbortSignal.timeout(30_000) });
+  if (!res.text) throw new ProviderError("malformed", "The model answered with nothing.");
+}
+
+export async function saveAiKeyAction(provider: string, apiKey: string, model: string): Promise<FormState> {
+  const user = await requireUser();
+  if (!rateLimit(`aikey:${user.id}`, 20, 600)) return { error: "Too many attempts. Wait a few minutes." };
+  const entry = catalogEntry(provider);
+  if (!entry) return { error: "Unknown provider." };
+  const key = apiKey.trim() || readUserKey(user.id, provider)?.apiKey || "";
+  const m = (model.trim() || entry.defaultModel).trim();
+  try {
+    // Validate shape first so nothing malformed is ever sent to a provider or stored.
+    saveUserKey(user.id, provider, key, m, false);
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  let warning = "";
+  try {
+    await probe(user.id, provider, key, m);
+  } catch (e) {
+    if (e instanceof ProviderError && (e.kind === "auth" || (e.kind === "unavailable" && /does not know the model/.test(e.message)))) {
+      // A bad key or an unknown model is a definite failure: do not keep it.
+      if (!apiKey.trim()) return { error: friendly(e) };
+      removeUserKey(user.id, provider);
+      return { error: friendly(e) };
+    }
+    // Rate limits, timeouts and outages say nothing about the key itself: keep it, tell the student.
+    warning = ` Could not fully test it right now (${friendly(e)}), but the key was saved.`;
+  }
+  setActiveAi(user.id, provider);
+  revalidatePath("/app", "layout");
+  return { ok: `${entry.label} is saved and active.${warning}` };
+}
+
+export async function setAiModelAction(provider: string, model: string): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    updateUserModel(user.id, provider, model);
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: "Model updated." };
+}
+
+export async function removeAiKeyAction(provider: string): Promise<FormState> {
+  const user = await requireUser();
+  removeUserKey(user.id, provider);
+  revalidatePath("/app", "layout");
+  return { ok: "Key removed and deleted from this server." };
+}
+
+export async function setActiveAiAction(choice: string): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    setActiveAi(user.id, choice);
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: "Saved." };
+}
+
+/** Models this key can use. Uses the stored key when none is typed. Keys are never returned. */
+export async function listModelsAction(provider: string, apiKey: string): Promise<{ models?: string[]; error?: string }> {
+  const user = await requireUser();
+  if (!rateLimit(`aimodels:${user.id}`, 30, 600)) return { error: "Too many requests. Wait a few minutes." };
+  const entry = catalogEntry(provider);
+  if (!entry) return { error: "Unknown provider." };
+  const key = apiKey.trim() || readUserKey(user.id, provider)?.apiKey;
+  if (!key) return { error: "Paste your key first." };
+  try {
+    if (entry.kind === "anthropic") {
+      const Anthropic = (await import("@anthropic-ai/sdk")).default;
+      const page = await new Anthropic({ apiKey: key, maxRetries: 0, timeout: 20_000 }).models.list({ limit: 100 });
+      return { models: page.data.map((m) => m.id) };
+    }
+    const { listCompatModels } = await import("@/server/ai/openai-compatible");
+    return { models: await listCompatModels(entry.baseUrl!, key, AbortSignal.timeout(20_000)) };
+  } catch (e) {
+    return { error: e instanceof ProviderError ? e.message : "Could not load the model list with this key." };
+  }
+}
+
