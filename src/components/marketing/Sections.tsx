@@ -7,17 +7,6 @@ import { renderSection } from "@/lib/render";
 import { previewSection } from "@/lib/sample";
 import { providerStatus } from "@/server/ai/provider";
 
-const I = (d: string) => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-);
-const FEATURES: [string, string, string][] = [
-  ["M4 5h16M4 12h16M4 19h10", "Evidence before writing", "Every exam, interro, TD and TP question is read and counted first. Weights and priorities come from your papers, with the denominator shown."],
-  ["M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11", "A real book, not a summary", "Chapters that define every symbol, show every step and need no “as seen in class”. Priority changes the exam apparatus, never whether a concept is explained."],
-  ["M4 20V10M10 20V4M16 20v-7M22 20H2", "Honest provenance", "Questions from your files, generated practice and solutions written for the guide are labelled differently, everywhere. Nothing generated is passed off as your teacher’s."],
-  ["M3 12h4l3-8 4 16 3-8h4", "Practice that looks like your exam", "20+ new problems per chapter, six mock interros and ten mock exams modelled on yours, with marking schemes and a coverage check."],
-  ["M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18", "Yours to shape", "Five sizes from Detailed to Night Before. English, French or Arabic, even together. Parts you can reorder. A live preview for every setting."],
-  ["M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z", "Verified, and honest about gaps", "Every guide ships a verification report: counts, citations, anchors, recomputed arithmetic. What could not be checked says so."],
-];
 const FAQ: [string, string][] = [
   ["Is it free?", "Creating an account is free, and the evidence analysis, inventory and study plan cost nothing to run. Written chapters, solutions, drills and mocks need a language model: use the instance’s, or bring your own key. Several providers have free tiers; their limits are theirs and can change."],
   ["What happens to my files?", "They are stored privately, per account, unmodified, and served only to you. Deleting a file, a project or your account removes them immediately. Nothing you upload is used to train shared models. If you use a hosted model, the text is sent to that provider to write your guide, and the app tells you which."],
@@ -40,13 +29,46 @@ export function Facts() {
   );
 }
 
+const VIS: Record<string, React.ReactNode> = {
+  evidence: <div className="v-bars" aria-hidden="true"><i style={{ height: "92%" }}><b>Must</b></i><i style={{ height: "58%" }}><b>High</b></i><i style={{ height: "24%" }}><b>Low</b></i></div>,
+  book: <div className="v-book" aria-hidden="true"><i /><i /><i /><em>Ch. 1</em></div>,
+  prov: <div className="v-tags" aria-hidden="true"><span className="t-src">From your files</span><span className="t-gen">Generated</span><span className="t-src">p. 3 · TD2</span></div>,
+  practice: <div className="v-practice" aria-hidden="true"><strong>20+</strong><span>per chapter</span><code>01:30:00</code></div>,
+  shape: <div className="v-chips" aria-hidden="true"><span>Detailed</span><span>Night before</span><span>EN</span><span>FR</span><span dir="rtl">عربى</span><span>Dark</span></div>,
+  verify: <ul className="v-checks" aria-hidden="true"><li>Counts match</li><li>Anchors resolve</li><li>Arithmetic recomputed</li><li className="gap">1 gap stated</li></ul>,
+};
+const BENTO: [string, string, string, string, string][] = [
+  ["evidence", "b-wide", "Evidence before writing", "Every exam, interro, TD and TP question is read and counted first. Weights and priorities come from your papers, with the denominator shown.", ""],
+  ["book", "", "A real book, not a summary", "Chapters that define every symbol and show every step.", ""],
+  ["prov", "", "Honest provenance", "Your questions, generated practice and written solutions are labelled differently, everywhere.", ""],
+  ["practice", "b-wide", "Practice that looks like your exam", "20+ new problems per chapter, six mock interros and ten mock exams modelled on yours, with marking schemes and a coverage check.", ""],
+  ["shape", "", "Yours to shape", "Five sizes from Detailed to Night Before. English, French or Arabic, even together.", ""],
+  ["verify", "", "Verified, and honest about gaps", "Every guide ships a verification report. What could not be checked says so.", ""],
+];
+
+const TICKER = ["PDF", "DOCX", "PPTX", "Plain text", "Images", "TD", "TP", "Interro", "Exam", "Course notes", "Corrections", "English", "Français", "العربية"];
+
+export function Marquee() {
+  const row = TICKER.map((t, i) => <span key={i}>{t}<i aria-hidden="true">✦</i></span>);
+  return (
+    <div className="marquee" aria-label="Works with courses, TDs, TPs, interros and exams as PDF, DOCX, PPTX, text and images, in English, French and Arabic">
+      <div className="marquee-track" aria-hidden="true"><div>{row}</div><div>{row}</div></div>
+    </div>
+  );
+}
+
 export function Features() {
   return (
     <section className="sec" id="features" aria-labelledby="feat-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">What you get</p><h2 id="feat-h">Everything a study book needs, from your own course.</h2><p>Built around how exams actually work: what is tested, how it is asked, and how much of it you can already do.</p></div>
-        <div className="cards">
-          {FEATURES.map(([d, t, p]) => <article key={t} className="mcard reveal">{I(d)}<h3>{t}</h3><p>{p}</p></article>)}
+        <div className="sec-head reveal"><p className="eyebrow-light">What you get</p><h2 id="feat-h">Everything a study book needs, <em>from your own course.</em></h2><p>Built around how exams actually work: what is tested, how often, and how it is asked.</p></div>
+        <div className="bento">
+          {BENTO.map(([k, cls, t, p]) => (
+            <article key={k} className={`bcell spot reveal ${cls}`}>
+              <div className="bvis">{VIS[k]}</div>
+              <h3>{t}</h3><p>{p}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
@@ -61,7 +83,7 @@ export function Inside() {
       <div className="sec-in inside">
         <div className="reveal">
           <p className="eyebrow-light">Inside a guide</p>
-          <h2 id="in-h" style={{ font: "700 clamp(1.9rem,4vw,3rem)/1.02 var(--sans)", letterSpacing: "-0.04em", margin: "0 0 1rem" }}>A book you can study from alone.</h2>
+          <h2 id="in-h" className="h-xl">A book you can <em>study from alone.</em></h2>
           <ul>
             <li>Notation defined before it is used; formulas come with where they come from.</li>
             <li>Diagrams carry a text description; answers stay folded until you want them.</li>
@@ -89,7 +111,7 @@ export function Pricing() {
   return (
     <section className="sec" id="pricing" aria-labelledby="pr-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Pricing and usage, plainly</p><h2 id="pr-h">What costs money, and what does not.</h2><p>No payment flow exists yet, and nothing here is called free unless it is.</p></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">Pricing and usage, plainly</p><h2 id="pr-h">What costs money, <em>and what does not.</em></h2><p>No payment flow exists yet, and nothing here is called free unless it is.</p></div>
         <div className="price">
           <article className="mcard reveal"><h3>Always available</h3><p>Upload, inventory, duplicate detection, the coverage table and the full evidence analysis run on rules, not on a paid model. So does the dated study plan.</p></article>
           <article className="mcard reveal"><h3>Needs a model</h3><p>Chapters, solutions, drills and mock papers are written by a language model. That has a real cost per guide, shown as a token estimate before you start.</p></article>
@@ -109,7 +131,7 @@ export function Trust() {
   return (
     <section className="sec sec-alt" id="trust" aria-labelledby="tr-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Trust</p><h2 id="tr-h">Your files are yours.</h2></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">Trust</p><h2 id="tr-h">Your files are <em>yours.</em></h2></div>
         <ul className="trust reveal">
           <li>Uploads are stored privately, per account, and served only to you.</li>
           <li>Originals are kept unmodified until you delete them; deletion removes them from storage immediately.</li>
@@ -127,7 +149,7 @@ export function Faq() {
   return (
     <section className="sec" id="faq" aria-labelledby="fq-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Questions</p><h2 id="fq-h">Straight answers.</h2></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">Questions</p><h2 id="fq-h">Straight <em>answers.</em></h2></div>
         <div className="faq reveal">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </div>
     </section>
@@ -138,7 +160,7 @@ export function FinalCta({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="sec sec-alt final" aria-labelledby="fc-h">
       <div className="sec-in">
-        <div className="sec-head reveal" style={{ marginInline: "auto" }}><h2 id="fc-h">Start with the module that worries you most.</h2><p>Creating an account is free. Written content depends on the model you connect.</p></div>
+        <div className="sec-head reveal" style={{ marginInline: "auto" }}><h2 id="fc-h">Start with the module <em>that worries you most.</em></h2><p>Creating an account is free. Written content depends on the model you connect.</p></div>
         <div className="film-cta reveal">
           <Link className="btn btn-accent btn-lg" href={signedIn ? "/app" : "/signup"}>{signedIn ? "Open your workspace" : "Create a free account"}</Link>
           <Link className="btn btn-ghost-light btn-lg" href="/sample">Read a sample guide</Link>

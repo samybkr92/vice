@@ -85,6 +85,7 @@ export async function createProjectAction(_: FormState, fd: FormData): Promise<F
   const academic: Record<string, string> = {};
   for (const k of ["instructor", "syllabusNote"]) if (str(fd, k)) academic[k] = str(fd, k).slice(0, 200);
   const id = await createProject(user.id, { name, scope, modules, academic });
+  revalidatePath("/app", "layout"); // sidebar lists projects
   redirect(`/app/projects/${id}`);
 }
 

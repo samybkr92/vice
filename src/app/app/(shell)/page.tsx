@@ -10,6 +10,18 @@ export const metadata = { title: "Overview" };
 const days = (d: string) => Math.ceil((new Date(d + "T00:00:00").getTime() - Date.now()) / 864e5);
 const STEPS = ["Files", "Analysis", "Generate", "Guide"] as const;
 
+/** Steps-done ring. Purely presentational; the list below carries the same information for screen readers. */
+function Ring({ value, total }: { value: number; total: number }) {
+  const r = 17, c = 2 * Math.PI * r, f = total ? value / total : 0;
+  return (
+    <svg className="ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+      <circle cx="22" cy="22" r={r} className="ring-bg" />
+      <circle cx="22" cy="22" r={r} className="ring-fg" strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 22 22)" />
+      <text x="22" y="26" textAnchor="middle">{Math.round(f * 100)}</text>
+    </svg>
+  );
+}
+
 export default async function Dashboard() {
   const user = await requireUser();
   const [projects, steps, st] = await Promise.all([listProjects(user.id), projectSteps(user.id), providerStatusFor(user.id)]);
@@ -22,7 +34,15 @@ export default async function Dashboard() {
   const modelOk = st.configured && st.id !== "fixture";
   return (
     <main id="main" className="page-wrap">
-      <PageHeader eyebrow="Overview" title={`Hello, ${first}`} description="Pick up where you left off, or start a new module." actions={<Link className="btn btn-primary" href="/app/projects/new">New project</Link>} />
+      <PageHeader eyebrow="Overview" title={<>Welcome back, <em>{first}</em></>} description="Pick up where you left off, or start a new module." actions={<Link className="btn btn-primary" href="/app/projects/new">New project</Link>} />
+
+      {exams[0] && (
+        <section className="countdown" aria-label="Next exam">
+          <div><p className="label">Next exam</p><h2>{exams[0].name}</h2><p className="muted small" style={{ margin: 0 }}>{exams[0].exam_date}</p></div>
+          <div className="countdown-num"><strong>{Math.max(0, days(exams[0].exam_date))}</strong><span>{days(exams[0].exam_date) === 1 ? "day left" : "days left"}</span></div>
+          <Link className="btn btn-accent" href={`/app/projects/${exams[0].project_id}`}>Open module →</Link>
+        </section>
+      )}
 
       <div className="stats" role="list">
         <div className="stat" role="listitem"><span className="label">Projects</span><strong>{projects.length}</strong></div>
@@ -53,8 +73,9 @@ export default async function Dashboard() {
               const next = nextStepFor(p.id, s);
               return (
                 <article key={p.id} className="card project-card">
-                  <div className="row spread" style={{ alignItems: "flex-start" }}>
-                    <h3 style={{ margin: 0 }}><Link href={`/app/projects/${p.id}`} className="stretched">{p.name}</Link></h3>
+                  <div className="row spread" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
+                    <Ring value={done.filter(Boolean).length} total={4} />
+                    <h3 style={{ margin: 0, flex: 1 }}><Link href={`/app/projects/${p.id}`} className="stretched">{p.name}</Link></h3>
                     <span className="pill pill-muted">{p.scope === "semester" ? `Semester · ${p.moduleCount}` : "Module"}</span>
                   </div>
                   <ol className="mini-steps" aria-label="Progress">

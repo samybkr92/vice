@@ -137,6 +137,7 @@ async function connect(): Promise<Driver> {
   }
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = path.join(config.dataDir, "pg");
+  await (await import("node:fs/promises")).mkdir(config.dataDir, { recursive: true }); // PGlite creates `pg` but not its parents
   const db = await PGlite.create(dir);
   return {
     kind: "pglite",
