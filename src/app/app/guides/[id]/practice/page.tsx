@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Practice } from "@/components/Practice";
+import { Practice } from "@/components/reader/Practice";
 import { problemsOf } from "@/lib/ast";
 import { guideCss, themeCss } from "@/lib/guide-css";
 import { renderProblemParts } from "@/lib/render";

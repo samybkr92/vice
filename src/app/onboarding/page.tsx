@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { onboardingAction } from "@/app/actions";
-import { Brand } from "@/components/Brand";
-import { GuestPrefsMigrator } from "@/components/GuestPrefsMigrator";
+import { Brand } from "@/components/shared/Brand";
+import { GuestPrefsMigrator } from "@/components/settings/GuestPrefsMigrator";
 import { requireUser } from "@/server/auth";
 
 export const metadata = { title: "Set up" };

@@ -80,6 +80,33 @@ export async function listProjects(userId: string): Promise<(Project & { fileCou
     userId,
   )).map((r) => ({ ...toProject(r), fileCount: r.file_count, moduleCount: r.module_count, guideCount: r.guide_count, nextExam: r.next_exam }));
 }
+export interface ProjectSteps {
+  files: boolean;
+  analysis: boolean;
+  generating: boolean;
+  guide: boolean;
+}
+/** Which of the four steps each project has completed, in one query. */
+export async function projectSteps(userId: string): Promise<Map<string, ProjectSteps>> {
+  const rows = await all<{ id: string; usable: number; approved: number; guides_any: number; guides_ready: number }>(
+    `SELECT p.id,
+       (SELECT COUNT(*)::int FROM files f WHERE f.project_id = p.id AND f.excluded = 0 AND f.status IN ('ready','duplicate')) AS usable,
+       (SELECT COUNT(*)::int FROM analysis_runs a WHERE a.project_id = p.id AND a.approved_at IS NOT NULL) AS approved,
+       (SELECT COUNT(*)::int FROM guide_versions g WHERE g.project_id = p.id) AS guides_any,
+       (SELECT COUNT(*)::int FROM guide_versions g WHERE g.project_id = p.id AND g.status IN ('complete','complete_with_gaps')) AS guides_ready
+     FROM projects p WHERE p.user_id = ?`,
+    userId,
+  );
+  return new Map(rows.map((r) => [r.id, { files: r.usable > 0, analysis: r.approved > 0, generating: r.guides_any > 0, guide: r.guides_ready > 0 }]));
+}
+export function nextStepFor(id: string, s: ProjectSteps): { label: string; href: string } {
+  const base = `/app/projects/${id}`;
+  if (!s.files) return { label: "Upload files", href: base };
+  if (!s.analysis) return { label: "Review the analysis", href: `${base}/analysis` };
+  if (!s.generating) return { label: "Customise & generate", href: `${base}/generate` };
+  if (!s.guide) return { label: "Check generation", href: `${base}/generate` };
+  return { label: "Open your guides", href: `${base}/guides` };
+}
 export async function getProject(userId: string, projectId: string): Promise<Project> {
   const r = await get<ProjectRow>("SELECT * FROM projects WHERE id = ? AND user_id = ?", projectId, userId);
   if (!r) throw new NotFound("project");

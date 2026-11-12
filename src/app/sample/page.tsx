@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
-import { PrefsEditor } from "@/components/PrefsEditor";
+import { Brand } from "@/components/shared/Brand";
+import { PrefsEditor } from "@/components/settings/PrefsEditor";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import { currentUser } from "@/server/auth";
 

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { resetProjectPrefsAction } from "@/app/actions";
-import { ActionButton } from "@/components/ActionButton";
-import { GenerateForm, type ModulePlan } from "@/components/GenerateForm";
-import { JobPanel } from "@/components/JobPanel";
-import { PrefsEditor } from "@/components/PrefsEditor";
-import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
+import { ActionButton } from "@/components/shared/ActionButton";
+import { GenerateForm, type ModulePlan } from "@/components/app/GenerateForm";
+import { JobPanel } from "@/components/app/JobPanel";
+import { PrefsEditor } from "@/components/settings/PrefsEditor";
+import { ProjectFrame, loadProject } from "@/components/app/ProjectFrame";
 import { estimateCost, projectTokensUsed, providerStatusFor } from "@/server/ai/provider";
 import { config } from "@/server/config";
 import { buildPlan, estimatePlan } from "@/server/pipeline/generate";
@@ -57,7 +57,7 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
         <section aria-labelledby="mp-h">
           <h2 id="mp-h">Model</h2>
           <p className={`note ${st.configured && st.id !== "fixture" ? "" : "note-warn"}`}>
-            <strong>{st.label}{st.model ? ` · ${st.model}` : ""}.</strong> {st.note} <Link href="/app/settings#ai">Change model</Link>
+            <strong>{st.label}{st.model ? ` · ${st.model}` : ""}.</strong> {st.note} <Link href="/app/settings/ai">Change model</Link>
             {st.configured && !st.byok && config.projectTokenBudget > 0 && <> This project has used {Math.round(used / 1000)}k of its {Math.round(config.projectTokenBudget / 1000)}k token budget.</>}
             {st.id === "anthropic" && st.configured && <> Your documents are sent to the provider to write the guide. Study Grid does not use them to train shared models.</>}
           </p>

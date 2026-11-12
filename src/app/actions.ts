@@ -68,7 +68,7 @@ export async function updateProfileAction(_: FormState, fd: FormData): Promise<F
   const profile: Record<string, string> = {};
   for (const k of PROFILE_KEYS) profile[k] = str(fd, k).slice(0, 120);
   await run("UPDATE users SET profile_json = ?, name = ? WHERE id = ?", JSON.stringify(profile), str(fd, "name").slice(0, 80) || user.name, user.id);
-  revalidatePath("/app/settings");
+  revalidatePath("/app/settings/account");
   return { ok: "Saved." };
 }
 

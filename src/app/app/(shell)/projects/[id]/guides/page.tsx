@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
+import { ProjectFrame, loadProject } from "@/components/app/ProjectFrame";
 import { PRESET_INFO, LANGUAGE_LABELS } from "@/lib/prefs";
 
 export const metadata = { title: "Guides" };

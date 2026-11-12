@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions";
-import { AuthForm } from "@/components/AuthForm";
-import { Brand } from "@/components/Brand";
+import { AuthForm } from "@/components/shared/AuthForm";
+import { Brand } from "@/components/shared/Brand";
 import { currentUser } from "@/server/auth";
 
 export const metadata = { title: "Sign in" };
