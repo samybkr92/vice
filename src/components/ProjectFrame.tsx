@@ -7,12 +7,12 @@ import { NotFound, getProject, isUsable, latestAnalysis, listFiles, listGuides, 
 export async function loadProject(id: string) {
   const user = await requireUser();
   try {
-    const project = getProject(user.id, id);
-    const modules = listModules(user.id, id);
-    const files = listFiles(user.id, id);
-    const analyses = modules.map((m) => ({ module: m, run: latestAnalysis(user.id, m.id) }));
-    const guides = listGuides(user.id, id);
-    const jobs = listJobs(user.id, id);
+    const project = await getProject(user.id, id);
+    const modules = await listModules(user.id, id);
+    const files = await listFiles(user.id, id);
+    const analyses = await Promise.all(modules.map(async (m) => ({ module: m, run: await latestAnalysis(user.id, m.id) })));
+    const guides = await listGuides(user.id, id);
+    const jobs = await listJobs(user.id, id);
     return { user, project, modules, files, analyses, guides, jobs };
   } catch (e) {
     if (e instanceof NotFound) notFound();

@@ -5,8 +5,8 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return withUser(req, (user) => {
-    getGuide(user.id, id);
-    return jsonRes({ results: searchGuide(user.id, id, new URL(req.url).searchParams.get("q") ?? "") });
+  return await withUser(req, async (user) => {
+    await getGuide(user.id, id);
+    return jsonRes({ results: (await searchGuide(user.id, id, new URL(req.url).searchParams.get("q") ?? "")) });
   });
 }

@@ -9,14 +9,14 @@ export const metadata = { title: "Projects" };
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const projects = listProjects(user.id);
-  const { prefs } = getUserPrefs(user.id);
-  const st = providerStatusFor(user.id);
-  const exams = all<{ name: string; exam_date: string; project_id: string; project: string }>(
-    "SELECT m.name, m.exam_date, m.project_id, p.name AS project FROM modules m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? AND m.exam_date >= date('now') ORDER BY m.exam_date LIMIT 5", user.id);
-  const recent = all<{ id: string; type: string; status: string; updated_at: string; project_id: string; project: string }>(
+  const projects = await listProjects(user.id);
+  const { prefs } = await getUserPrefs(user.id);
+  const st = await providerStatusFor(user.id);
+  const exams = await all<{ name: string; exam_date: string; project_id: string; project: string }>(
+    "SELECT m.name, m.exam_date, m.project_id, p.name AS project FROM modules m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? AND m.exam_date >= CURRENT_DATE::text ORDER BY m.exam_date LIMIT 5", user.id);
+  const recent = await all<{ id: string; type: string; status: string; updated_at: string; project_id: string; project: string }>(
     "SELECT j.id, j.type, j.status, j.updated_at, j.project_id, p.name AS project FROM jobs j JOIN projects p ON p.id = j.project_id WHERE j.user_id = ? ORDER BY j.updated_at DESC LIMIT 6", user.id);
-  const guides = all<{ id: string; version_no: number; status: string; module: string; created_at: string }>(
+  const guides = await all<{ id: string; version_no: number; status: string; module: string; created_at: string }>(
     "SELECT g.id, g.version_no, g.status, m.name AS module, g.created_at FROM guide_versions g JOIN modules m ON m.id = g.module_id WHERE g.user_id = ? AND g.status IN ('complete','complete_with_gaps') ORDER BY g.created_at DESC LIMIT 4", user.id);
   const days = (d: string) => Math.ceil((new Date(d + "T00:00:00").getTime() - Date.now()) / 864e5);
   const JOB: Record<string, string> = { ingest: "Read files", analyze: "Analysis", generate: "Guide generation" };

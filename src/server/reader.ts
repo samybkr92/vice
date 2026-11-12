@@ -13,9 +13,9 @@ import { NotFound, getGuide, getModule, getUserPrefs } from "./repo";
 export async function loadGuide(id: string) {
   const user = await requireUser();
   try {
-    const guide = getGuide(user.id, id);
-    const module = getModule(user.id, guide.moduleId);
-    const mine = getUserPrefs(user.id);
+    const guide = await getGuide(user.id, id);
+    const module = await getModule(user.id, guide.moduleId);
+    const mine = await getUserPrefs(user.id);
     const prefs: Prefs = {
       ...guide.settings,
       visual: mine.prefs.visual,

@@ -14,16 +14,16 @@ const Data = z.object({
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return withUser(req, (user) => {
-    getGuide(user.id, id);
-    return jsonRes(getProgress(user.id, id));
+  return await withUser(req, async (user) => {
+    await getGuide(user.id, id);
+    return jsonRes(await getProgress(user.id, id));
   });
 }
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return withUser(req, async (user) => {
+  return await withUser(req, async (user) => {
     const body = z.object({ data: Data, baseRevision: z.number().int().min(0) }).parse(await req.json());
-    const res = saveProgress(user.id, id, body.data, body.baseRevision);
+    const res = await saveProgress(user.id, id, body.data, body.baseRevision);
     return jsonRes(res, res.ok ? 200 : 409);
   });
 }

@@ -17,8 +17,8 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const { s, q } = await searchParams;
   const { user, guide, module, prefs, userPrefs, sources } = await loadGuide(id);
-  const index = sectionIndex(user.id, id);
-  const progress = getProgress(user.id, id);
+  const index = await sectionIndex(user.id, id);
+  const progress = await getProgress(user.id, id);
   if (!index.length)
     return (
       <main id="main" className="wrap narrow page">
@@ -29,7 +29,7 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
     );
   const key = index.some((x) => x.key === s) ? s! : index.some((x) => x.key === progress.data.lastSection) && !s ? progress.data.lastSection! : index[0].key;
   // Only the current section is rendered, so very large guides stay fast to open and navigate.
-  const section = getSection(user.id, id, key)!;
+  const section = (await getSection(user.id, id, key))!;
   const rendered = renderSection(section, { prefs, sources });
   const i = index.findIndex((x) => x.key === key);
   const disclosure = PRESET_INFO[guide.settings.guide.preset].disclosure;

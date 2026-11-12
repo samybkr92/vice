@@ -16,9 +16,9 @@ const compat = await import("@/server/ai/openai-compatible");
 const repo = await import("@/server/repo");
 const { AI_CATALOG, KEY_PATTERN, catalogEntry } = await import("@/lib/ai-catalog");
 
-const user = (email: string) => {
+const user = async (email: string) => {
   const id = newId("usr");
-  run("INSERT INTO users (id, email, name, password_hash, created_at, onboarded) VALUES (?,?,?,?,?,1)", id, email, "T", "x", now());
+  await run("INSERT INTO users (id, email, name, password_hash, created_at, onboarded) VALUES (?,?,?,?,?,1)", id, email, "T", "x", now());
   return id;
 };
 const KEY = "AIzaSyDUMMY-key_1234567890abcdEFGH";
@@ -39,81 +39,81 @@ describe("catalog", () => {
 });
 
 describe("key storage", () => {
-  it("encrypts at rest, binds to the row, and never returns plaintext", () => {
-    const u = user("a@example.com");
-    keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
-    const raw = get<{ key_enc: string }>("SELECT key_enc FROM user_ai_keys WHERE user_id = ?", u)!.key_enc;
+  it("encrypts at rest, binds to the row, and never returns plaintext", async () => {
+    const u = await user("a@example.com");
+    await keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
+    const raw = (await get<{ key_enc: string }>("SELECT key_enc FROM user_ai_keys WHERE user_id = ?", u))!.key_enc;
     expect(raw).not.toContain(KEY);
     expect(raw.startsWith("v1.")).toBe(true);
-    expect(JSON.stringify(all("SELECT * FROM user_ai_keys"))).not.toContain(KEY);
-    expect(keys.readUserKey(u, "gemini")).toEqual({ apiKey: KEY, model: "gemini-2.5-flash" });
-    const settings = keys.getUserAi(u);
+    expect(JSON.stringify(await all("SELECT * FROM user_ai_keys"))).not.toContain(KEY);
+    expect(await keys.readUserKey(u, "gemini")).toEqual({ apiKey: KEY, model: "gemini-2.5-flash" });
+    const settings = await keys.getUserAi(u);
     expect(settings).toMatchObject({ active: "gemini", keys: [{ provider: "gemini", hint: KEY.slice(-4), model: "gemini-2.5-flash" }] });
     expect(JSON.stringify(settings)).not.toContain(KEY);
     // a row copied to another user or provider cannot be decrypted
-    const v = user("b@example.com");
-    run("INSERT INTO user_ai_keys (user_id, provider, key_enc, key_hint, model, updated_at) VALUES (?,?,?,?,?,?)", v, "gemini", raw, "x", "m", now());
-    expect(keys.readUserKey(v, "gemini")).toBeNull();
+    const v = await user("b@example.com");
+    await run("INSERT INTO user_ai_keys (user_id, provider, key_enc, key_hint, model, updated_at) VALUES (?,?,?,?,?,?)", v, "gemini", raw, "x", "m", now());
+    expect(await keys.readUserKey(v, "gemini")).toBeNull();
     expect(() => decryptSecret(raw, `${u}:kimi`)).toThrow();
     expect(() => decryptSecret(raw.slice(0, -3) + "AAA", `${u}:gemini`)).toThrow();
     expect(encryptSecret("x", "a")).not.toBe(encryptSecret("x", "a")); // fresh IV every time
   });
-  it("keys never appear in the account export or the audit log", () => {
-    const u = user("c@example.com");
-    keys.saveUserKey(u, "kimi", KEY, "kimi-k2-0905-preview", true);
-    expect(JSON.stringify(repo.exportUserData(u))).not.toContain(KEY);
-    expect(JSON.stringify(all("SELECT * FROM audit"))).not.toContain(KEY);
+  it("keys never appear in the account export or the audit log", async () => {
+    const u = await user("c@example.com");
+    await keys.saveUserKey(u, "kimi", KEY, "kimi-k2-0905-preview", true);
+    expect(JSON.stringify(await repo.exportUserData(u))).not.toContain(KEY);
+    expect(JSON.stringify(await all("SELECT * FROM audit"))).not.toContain(KEY);
   });
-  it("validates input and refuses unknown providers / activating a provider without a key", () => {
-    const u = user("d@example.com");
-    expect(() => keys.saveUserKey(u, "nope", KEY, "m", true)).toThrow(keys.KeyInputError);
-    expect(() => keys.saveUserKey(u, "gemini", "bad key", "m", true)).toThrow(/API key/);
-    expect(() => keys.saveUserKey(u, "gemini", KEY, "bad model!", true)).toThrow(/model name/);
-    expect(() => keys.saveUserKey(u, "openrouter", KEY, "", true)).toThrow(/Choose a model/);
-    expect(() => keys.setActiveAi(u, "groq")).toThrow(keys.KeyInputError);
-    expect(keys.getUserAi(u).active).toBe("operator");
+  it("validates input and refuses unknown providers / activating a provider without a key", async () => {
+    const u = await user("d@example.com");
+    await expect(keys.saveUserKey(u, "nope", KEY, "m", true)).rejects.toThrow(keys.KeyInputError);
+    await expect(keys.saveUserKey(u, "gemini", "bad key", "m", true)).rejects.toThrow(/API key/);
+    await expect(keys.saveUserKey(u, "gemini", KEY, "bad model!", true)).rejects.toThrow(/model name/);
+    await expect(keys.saveUserKey(u, "openrouter", KEY, "", true)).rejects.toThrow(/Choose a model/);
+    await expect(keys.setActiveAi(u, "groq")).rejects.toThrow(keys.KeyInputError);
+    expect((await keys.getUserAi(u)).active).toBe("operator");
   });
   it("is isolated per user, removable, and deleted with the account", async () => {
-    const a = user("e@example.com");
-    const b = user("f@example.com");
-    keys.saveUserKey(a, "groq", KEY, "llama-3.3-70b-versatile", true);
-    expect(keys.readUserKey(b, "groq")).toBeNull();
-    expect(keys.getUserAi(b).keys).toEqual([]);
-    keys.removeUserKey(a, "groq");
-    expect(keys.getUserAi(a)).toEqual({ active: "operator", keys: [] });
-    keys.saveUserKey(b, "mistral", KEY, "mistral-small-latest", true);
+    const a = await user("e@example.com");
+    const b = await user("f@example.com");
+    await keys.saveUserKey(a, "groq", KEY, "llama-3.3-70b-versatile", true);
+    expect(await keys.readUserKey(b, "groq")).toBeNull();
+    expect((await keys.getUserAi(b)).keys).toEqual([]);
+    await keys.removeUserKey(a, "groq");
+    expect(await keys.getUserAi(a)).toEqual({ active: "operator", keys: [] });
+    await keys.saveUserKey(b, "mistral", KEY, "mistral-small-latest", true);
     await repo.deleteAccount(b);
-    expect(get("SELECT 1 FROM user_ai_keys WHERE user_id = ?", b)).toBeUndefined();
+    expect(await get("SELECT 1 FROM user_ai_keys WHERE user_id = ?", b)).toBeUndefined();
   });
-  it("a master-key change makes stored keys unreadable instead of crashing", () => {
-    const u = user("g@example.com");
-    keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
-    run("UPDATE user_ai_keys SET key_enc = 'v1.AAAA.BBBB.CCCC' WHERE user_id = ?", u);
-    expect(keys.readUserKey(u, "gemini")).toBeNull();
+  it("a master-key change makes stored keys unreadable instead of crashing", async () => {
+    const u = await user("g@example.com");
+    await keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
+    await run("UPDATE user_ai_keys SET key_enc = 'v1.AAAA.BBBB.CCCC' WHERE user_id = ?", u);
+    expect(await keys.readUserKey(u, "gemini")).toBeNull();
   });
 });
 
 describe("provider resolution", () => {
   it("uses the student's own key when active, the instance default otherwise", async () => {
-    const u = user("h@example.com");
+    const u = await user("h@example.com");
     expect(await provider.getProvider(u)).toBeNull(); // operator has none
-    expect(provider.providerStatusFor(u).configured).toBe(false);
-    keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
+    expect((await provider.providerStatusFor(u)).configured).toBe(false);
+    await keys.saveUserKey(u, "gemini", KEY, "gemini-2.5-flash", true);
     const p = (await provider.getProvider(u))!;
     expect(p).toMatchObject({ id: "openai-compatible", vendor: "Google Gemini", model: "gemini-2.5-flash", byok: true, realAI: true });
     expect(p.label).toMatch(/your key/);
-    const st = provider.providerStatusFor(u);
+    const st = await provider.providerStatusFor(u);
     expect(st).toMatchObject({ configured: true, byok: true, priceIn: null });
     expect(st.note).toMatch(/your own Google Gemini key/);
-    keys.setActiveAi(u, "operator");
+    await keys.setActiveAi(u, "operator");
     expect(await provider.getProvider(u)).toBeNull();
-    keys.saveUserKey(u, "anthropic", "sk-ant-dummy-1234567890", "claude-sonnet-5-5", true);
+    await keys.saveUserKey(u, "anthropic", "sk-ant-dummy-1234567890", "claude-sonnet-5-5", true);
     expect((await provider.getProvider(u))!).toMatchObject({ id: "anthropic", byok: true, model: "claude-sonnet-5-5" });
   });
   it("a student's own key is not held to the operator's token budget", async () => {
-    const u = user("i@example.com");
-    const pid = repo.createProject(u, { name: "P", scope: "single", modules: [{ name: "M", examDate: null }], academic: {} });
-    run("INSERT INTO usage_ledger (user_id, project_id, provider, model, task, input_tokens, output_tokens, at) VALUES (?,?,?,?,?,?,?,?)", u, pid, "x", "m", "t", 5_000_000, 5_000_000, now());
+    const u = await user("i@example.com");
+    const pid = await repo.createProject(u, { name: "P", scope: "single", modules: [{ name: "M", examDate: null }], academic: {} });
+    await run("INSERT INTO usage_ledger (user_id, project_id, provider, model, task, input_tokens, output_tokens, at) VALUES (?,?,?,?,?,?,?,?)", u, pid, "x", "m", "t", 5_000_000, 5_000_000, now());
     process.env.PROJECT_TOKEN_BUDGET = "100";
     const gen = async () => ({ text: '{"ok":true}', inputTokens: 1, outputTokens: 1 });
     const req = { task: "t", system: "s", user: "u", schema: z.object({ ok: z.boolean() }) };
@@ -191,8 +191,8 @@ describe("OpenAI-compatible adapter against a mocked endpoint", () => {
   it("the pipeline waits at least Retry-After before retrying", async () => {
     let n = 0;
     const t0 = Date.now();
-    const u = user("j@example.com");
-    const pid = repo.createProject(u, { name: "P", scope: "single", modules: [{ name: "M", examDate: null }], academic: {} });
+    const u = await user("j@example.com");
+    const pid = await repo.createProject(u, { name: "P", scope: "single", modules: [{ name: "M", examDate: null }], academic: {} });
     const flaky = { id: "openai-compatible" as const, model: "m", label: "m", realAI: true, byok: true, generate: async () => { if (n++ === 0) { const e = new provider.ProviderError("rate_limit", "slow", true); e.retryAfterMs = 120; throw e; } return { text: '{"ok":true}', inputTokens: 1, outputTokens: 1 }; } };
     await provider.generateStructured({ provider: flaky, userId: u, projectId: pid, backoffMs: 1 }, { task: "t", system: "s", user: "u", schema: z.object({ ok: z.boolean() }) });
     expect(Date.now() - t0).toBeGreaterThanOrEqual(110);

@@ -6,9 +6,9 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return withUser(req, (user) => {
-    if (!rateLimit(`export:${user.id}`, 60, 600)) return jsonRes({ error: "Too many exports. Try again in a few minutes." }, 429);
-    const out = exportMasterHtml(user.id, id);
+  return await withUser(req, async (user) => {
+    if (!(await rateLimit(`export:${user.id}`, 60, 600))) return jsonRes({ error: "Too many exports. Try again in a few minutes." }, 429);
+    const out = await exportMasterHtml(user.id, id);
     if (!out) return jsonRes({ error: "No module guide has been generated yet." }, 409);
     const inline = new URL(req.url).searchParams.get("view") === "1";
     return new Response(out.html, {

@@ -11,7 +11,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
-  const prefs = user ? getUserPrefs(user.id).prefs : null;
+  const prefs = user ? (await getUserPrefs(user.id)).prefs : null;
   const theme = prefs && prefs.visual.theme !== "system" ? prefs.visual.theme : undefined;
   const motion = prefs?.reading.reducedMotion === "on" ? "off" : undefined;
   return (

@@ -96,9 +96,9 @@ export function setProviderForTests(p: ModelProvider | null | undefined) {
 }
 
 /** Status of what will actually run for this student: their own key if they chose one, else the instance default. */
-export function providerStatusFor(userId: string): ProviderStatus {
+export async function providerStatusFor(userId: string): Promise<ProviderStatus> {
   if (override !== undefined) return providerStatus();
-  const ai = getUserAi(userId);
+  const ai = await getUserAi(userId);
   const entry = ai.active === "operator" ? undefined : catalogEntry(ai.active);
   const key = entry ? ai.keys.find((k) => k.provider === entry.id) : undefined;
   if (!entry || !key) return providerStatus();
@@ -151,10 +151,10 @@ export async function buildUserProvider(providerId: string, apiKey: string, mode
 export async function getProvider(userId?: string): Promise<ModelProvider | null> {
   if (override !== undefined) return override;
   if (userId) {
-    const ai = getUserAi(userId);
+    const ai = await getUserAi(userId);
     if (ai.active !== "operator") {
-      const k = readUserKey(userId, ai.active);
-      if (k) return buildUserProvider(ai.active, k.apiKey, k.model, userId);
+      const k = await readUserKey(userId, ai.active);
+      if (k) return await buildUserProvider(ai.active, k.apiKey, k.model, userId);
       // The key could not be read (removed or master key changed): say so by falling back visibly, not silently.
     }
   }
@@ -178,12 +178,12 @@ export interface AiContext {
   maxRetries?: number;
 }
 
-export function projectTokensUsed(projectId: string): number {
-  return get<{ n: number }>("SELECT COALESCE(SUM(input_tokens + output_tokens), 0) AS n FROM usage_ledger WHERE project_id = ?", projectId)!.n;
+export async function projectTokensUsed(projectId: string): Promise<number> {
+  return (await get<{ n: number }>("SELECT COALESCE(SUM(input_tokens + output_tokens), 0)::float8 AS n FROM usage_ledger WHERE project_id = ?", projectId))!.n;
 }
 
-export function recordUsage(ctx: AiContext, task: string, inputTokens: number, outputTokens: number) {
-  run(
+export async function recordUsage(ctx: AiContext, task: string, inputTokens: number, outputTokens: number) {
+  await run(
     "INSERT INTO usage_ledger (user_id, project_id, job_id, provider, model, task, input_tokens, output_tokens, at) VALUES (?,?,?,?,?,?,?,?,?)",
     ctx.userId, ctx.projectId, ctx.jobId ?? null, ctx.provider.id, ctx.provider.model, task, inputTokens, outputTokens, now(),
   );
@@ -220,14 +220,15 @@ async function callOnce(ctx: AiContext, req: Omit<GenerateRequest, "signal">): P
   const backoff = ctx.backoffMs ?? 1500;
   for (let attempt = 0; ; attempt++) {
     if (ctx.signal?.aborted) throw new ProviderError("cancelled", "Cancelled.");
-    if (!ctx.provider.byok && config.projectTokenBudget > 0 && projectTokensUsed(ctx.projectId) >= config.projectTokenBudget)
+    if (!ctx.provider.byok && config.projectTokenBudget > 0 && (await projectTokensUsed(ctx.projectId)) >= config.projectTokenBudget)
       throw new ProviderError("budget", "This project has used its model budget. Raise PROJECT_TOKEN_BUDGET or start a new project.");
-    if (!rateLimit(`ai:${ctx.userId}`, 600, 3600)) throw new ProviderError("rate_limit", "Hourly model-call limit reached for this account. Try again later.");
+    if (!(await rateLimit(`ai:${ctx.userId}`, 600, 3600))) throw new ProviderError("rate_limit", "Hourly model-call limit reached for this account. Try again later.");
+    if (ctx.signal?.aborted) throw new ProviderError("cancelled", "Cancelled."); // the database lookups above are async
     const timeout = AbortSignal.timeout(ctx.timeoutMs ?? config.aiTimeoutMs);
     const signal = ctx.signal ? AbortSignal.any([ctx.signal, timeout]) : timeout;
     try {
       const res = await ctx.provider.generate({ ...req, signal });
-      recordUsage(ctx, req.task, res.inputTokens, res.outputTokens);
+      await recordUsage(ctx, req.task, res.inputTokens, res.outputTokens);
       return res;
     } catch (e) {
       let err: ProviderError;
