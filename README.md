@@ -8,7 +8,7 @@ npm install
 cp .env.example .env.local   # optional
 npm run dev                  # http://localhost:3000
 ```
-Requires Node >= 22.13. Data lives in `DATA_DIR` (default `.data`): SQLite plus private uploads.
+Requires Node >= 22.13. With no configuration, data lives in `DATA_DIR` (default `.data`) in an embedded Postgres (PGlite) plus private upload files.
 
 ## Model providers (`AI_PROVIDER`)
 | value | what it is | cost |
@@ -31,7 +31,10 @@ Nothing is advertised as free or private unless configured: the app shows the ac
 **Not implemented (stated, not mocked):** OCR for scans (hook exists: `OCR_PROVIDER=model` with a vision-capable provider; otherwise scans are flagged unreadable with the reason), malware scanning, billing/payments, PDF/DOCX export (HTML prints to PDF), code execution (code in guides is reported as unrun), a hero video asset (the component supports one; the static composition ships), email, deployment configuration beyond a Node server.
 
 ## Limits worth knowing
-- The job runner is in-process (one job at a time, resumes after restart). Scale-out needs a queue.
+- Jobs run inside the web process (claimed atomically in the database, so several instances are safe). On Vercel a worker lives only while a request is open (`after()`, up to 300 s on Hobby) and yields every ~230 s; the open page keeps polling, which restarts it. If everyone closes the tab mid-generation it resumes the next time anyone opens the page.
 - Verification checks structure, citations, counts and simple arithmetic only. Proofs, derivations and code are not machine-checked, and the report says so.
 - Heuristic classification and question segmentation are tuned for French/English papers with "Exercice N" / numbered questions; the student can correct everything before analysis.
 - Self-marked practice scores are for tracking, not predictions.
+
+## Deploying to Vercel + Neon
+Set `DATABASE_URL` (Neon pooled string), `SECRETS_KEY`, `STORAGE=db`, `MAX_UPLOAD_MB=4`, `AI_REQUEST_TIMEOUT_MS=100000`, `DATA_DIR=/tmp/studygrid`, and `AI_PROVIDER` as above. Schema migrations run automatically on first request (guarded by an advisory lock). Vercel limits request bodies to 4.5 MB, so uploads are capped at 4 MB there; larger files need direct-to-storage uploads (not built). Uploads are stored in Postgres (`file_blobs`), which is fine for a demo and not meant for large libraries (Neon free tier: 0.5 GB).
