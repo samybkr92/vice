@@ -461,7 +461,7 @@ export function computeStats(input: { engine: AnalysisResult["engine"]; files: F
       years: [...new Set(inPapers.map((q) => fileOf.get(q.fileId)!.year).filter((y): y is string => !!y))].sort(),
       priority,
       priorityReason: reason,
-      confidence: !validated ? "unvalidated" : papers.length < 2 || mine.some((q) => q.confidence < 0.5) ? "weak" : "evidence",
+      confidence: !validated ? "unvalidated" : papers.length < 2 || mine.length === 0 || mine.some((q) => q.confidence < 0.5) ? "weak" : "evidence",
       evidence: mine.map((q) => q.id),
     };
   });

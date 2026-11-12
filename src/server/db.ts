@@ -100,11 +100,13 @@ export const now = () => new Date().toISOString();
 export const newId = (prefix: string) => `${prefix}_${randomBytes(9).toString("base64url")}`;
 
 type P = string | number | null | bigint;
+// node:sqlite returns null-prototype rows; copy them so they behave like ordinary objects everywhere.
 export function all<T>(sql: string, ...params: P[]): T[] {
-  return db().prepare(sql).all(...params) as T[];
+  return db().prepare(sql).all(...params).map((r) => ({ ...r })) as T[];
 }
 export function get<T>(sql: string, ...params: P[]): T | undefined {
-  return db().prepare(sql).get(...params) as T | undefined;
+  const r = db().prepare(sql).get(...params);
+  return r ? ({ ...r } as T) : undefined;
 }
 export function run(sql: string, ...params: P[]) {
   return db().prepare(sql).run(...params);

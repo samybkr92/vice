@@ -173,6 +173,8 @@ export function AnalysisEditor({ analysisId, result, approvedAt, moduleName }: {
         )}
         {msg.error && <p className="note note-bad" role="alert">{msg.error}</p>}
         {msg.ok && <p className="note note-ok" role="status">{msg.ok}</p>}
+        {!msg.ok && !dirty && approvedAt && <p className="note note-ok" role="status">Analysis approved on {approvedAt.slice(0, 10)}. You can generate, or keep editing and approve again.</p>}
+        {!msg.ok && !dirty && !approvedAt && result.edited && <p className="note" role="status">Your changes are saved and every number was recomputed. Approve when it looks right.</p>}
         <div className="row">
           <button type="button" className="btn" disabled={pending || !dirty} onClick={() => submit(false)}>Save changes</button>
           <button type="button" className="btn btn-primary" disabled={pending || !ack} onClick={() => submit(true)}>{approvedAt && !dirty ? "Approved ✓ — approve again" : dirty ? "Save and approve" : "Approve analysis"}</button>
