@@ -78,6 +78,7 @@ export function PrefsEditor({ initial, revision, mode, projectId, onChange }: { 
         rev.current = body.revision;
         setState("saved");
         setMessage((body.notes as string[] | undefined)?.join(" ") || "Saved to your account.");
+        router.refresh(); // theme and motion apply across the app straight away
       }
     } catch (e) {
       dirty.current = true;
@@ -136,10 +137,8 @@ export function PrefsEditor({ initial, revision, mode, projectId, onChange }: { 
   );
   const select = <K extends string>(id: string, label: string, value: K, options: readonly (readonly [K, string])[], set: (x: K) => void, effect?: "generation" | "rendering" | "reader", hint?: string) => (
     <div className="field">
-      <label htmlFor={id}>
-        {label}
-        {effect && <Effect kind={effect} />}
-      </label>
+      <label htmlFor={id} style={{ display: "inline-block" }}>{label}</label>
+      {effect && <Effect kind={effect} />}
       <select id={id} value={value} onChange={(e) => set(e.target.value as K)}>
         {options.map(([val, l]) => (
           <option key={val} value={val}>
@@ -152,10 +151,10 @@ export function PrefsEditor({ initial, revision, mode, projectId, onChange }: { 
   );
   const range = (id: string, label: string, value: number, min: number, max: number, step: number, set: (n: number) => void, fmt: (n: number) => string, disabled = false, effect?: "generation" | "rendering") => (
     <div className="field">
-      <label htmlFor={id}>
+      <label htmlFor={id} style={{ display: "inline-block" }}>
         {label}: <span className="mono">{fmt(value)}</span>
-        {effect && <Effect kind={effect} />}
       </label>
+      {effect && <Effect kind={effect} />}
       <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => set(Number(e.target.value))} />
     </div>
   );
@@ -234,7 +233,7 @@ export function PrefsEditor({ initial, revision, mode, projectId, onChange }: { 
                 {select("soldetail", "Solution detail", g.solutionDetail, [["full", "Full: every step with its reason"], ["standard", "Standard"], ["brief", "Brief: key steps only"]], (x) => update({ guide: { solutionDetail: x } }))}
               </fieldset>
               <div className="field">
-                <label htmlFor="hours">Total study time available (hours)<Effect kind="generation" /></label>
+                <label htmlFor="hours" style={{ display: "inline-block" }}>Total study time available (hours)</label><Effect kind="generation" />
                 <input id="hours" type="number" min={0} max={2000} value={g.studyHoursAvailable ?? ""} placeholder="Leave empty to derive from exam date and weekly hours" onChange={(e) => update({ guide: { studyHoursAvailable: e.target.value === "" ? null : Number(e.target.value) } })} />
                 <p className="hint">Used by the study plan and the night-before time boxes.</p>
               </div>

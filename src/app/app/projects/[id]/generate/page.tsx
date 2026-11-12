@@ -65,10 +65,10 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
         <section aria-labelledby="cu-h">
           <div className="row spread">
             <h2 id="cu-h" style={{ margin: 0 }}>Customise this project&apos;s guide</h2>
-            {overridden && <ActionButton className="btn btn-sm" action={resetProjectPrefsAction.bind(null, project.id)}>Use my account defaults</ActionButton>}
+            {overridden && <ActionButton className="btn btn-sm" reload action={resetProjectPrefsAction.bind(null, project.id)}>Use my account defaults</ActionButton>}
           </div>
           <p className="small muted">{overridden ? "This project has its own settings. They layer over your account defaults." : "Starting from your account defaults. Changes here apply to this project only."} A snapshot of these settings is stored with every guide version.</p>
-          <PrefsEditor key={overridden ? "o" : "d"} initial={prefs} revision={0} mode="project" projectId={project.id} />
+          <PrefsEditor initial={prefs} revision={0} mode="project" projectId={project.id} />
         </section>
 
         <section aria-labelledby="go-h">

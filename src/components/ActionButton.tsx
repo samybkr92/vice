@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { FormState } from "@/app/actions";
 
 /** Button bound to a server action that reports its result inline. */
-export function ActionButton({ action, children, className = "btn btn-primary", confirmText, disabled, onDone }: { action: () => Promise<FormState | void>; children: React.ReactNode; className?: string; confirmText?: string; disabled?: boolean; onDone?: string }) {
+export function ActionButton({ action, children, className = "btn btn-primary", confirmText, disabled, onDone, reload }: { action: () => Promise<FormState | void>; children: React.ReactNode; className?: string; confirmText?: string; disabled?: boolean; onDone?: string; reload?: boolean }) {
   const [pending, start] = useTransition();
   const [state, setState] = useState<FormState>({});
   const router = useRouter();
@@ -20,6 +20,7 @@ export function ActionButton({ action, children, className = "btn btn-primary", 
           start(async () => {
             const res = (await action()) ?? {};
             setState(res);
+            if (reload && !res.error) return window.location.reload();
             if (res.ok && onDone) router.push(onDone);
             else router.refresh();
           });

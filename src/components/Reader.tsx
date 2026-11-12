@@ -236,7 +236,7 @@ export function Reader(p: Props) {
         <p className="label muted" style={{ margin: 0 }}>{p.meta}</p>
         <h2 style={{ margin: "0.3rem 0 0.6rem" }}>{p.title}</h2>
         <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.toc.length} aria-valuenow={doneCount} aria-label="Sections completed"><span style={{ width: `${(doneCount / p.toc.length) * 100}%` }} /></div>
-        <p className="small muted" style={{ margin: "0.3rem 0 0" }}>{doneCount} of {p.toc.length} sections done · {progress.doneProblems.length} exercises done</p>
+        <p className="small muted" style={{ margin: "0.3rem 0 0" }}>{doneCount} of {p.toc.length} sections done · {progress.doneProblems.length} exercise{progress.doneProblems.length === 1 ? "" : "s"} done</p>
         <nav aria-label="Table of contents">
           {parts.map((g, gi) => (
             <div key={gi}>
