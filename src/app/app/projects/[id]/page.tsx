@@ -10,6 +10,7 @@ import { config } from "@/server/config";
 import { FILE_KINDS, KIND_LABELS, coverageMatrix } from "@/server/inventory";
 import { isUsable } from "@/server/repo";
 
+export const maxDuration = 300; // server actions on this page start background jobs that finish in after()
 export const metadata = { title: "Files & inventory" };
 
 export default async function ProjectFiles({ params }: { params: Promise<{ id: string }> }) {

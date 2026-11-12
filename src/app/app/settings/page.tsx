@@ -11,11 +11,11 @@ export const metadata = { title: "Settings" };
 
 export default async function Settings() {
   const user = await requireUser();
-  const { prefs, revision, notes } = getUserPrefs(user.id);
-  const st = providerStatusFor(user.id);
+  const { prefs, revision, notes } = await getUserPrefs(user.id);
+  const st = await providerStatusFor(user.id);
   const operator = providerStatus();
-  const ai = getUserAi(user.id);
-  const used = userStorageUsed(user.id);
+  const ai = await getUserAi(user.id);
+  const used = await userStorageUsed(user.id);
   return (
     <main id="main" className="wrap page">
       <p className="eyebrow">Settings</p>

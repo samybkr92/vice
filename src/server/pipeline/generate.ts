@@ -225,7 +225,7 @@ async function chapterSection(g: Gen, chapter: Chapter, topic: TopicStat): Promi
       return { status: "ready", content: { blocks: [...head, ...out.blocks] } };
     } catch (e) {
       if (e instanceof ProviderError && (e.kind === "cancelled" || e.kind === "budget")) throw e;
-      g.ctx.log(`Chapter "${chapter.title}" could not be written: ${errText(e)}. Falling back to source extracts.`, "warn");
+      await g.ctx.log(`Chapter "${chapter.title}" could not be written: ${errText(e)}. Falling back to source extracts.`, "warn");
       return { status: "failed", notice: `This chapter could not be written (${errText(e)}). The extracts below are from your course files. Retry the job to try again.`, content: { blocks: [...head, ...extractBlocks(g, chapter)] } };
     }
   }
@@ -247,7 +247,7 @@ async function drillsSection(g: Gen, chapter: Chapter, topic: TopicStat, key: st
   const target = drillTarget(g.prefs, topic);
   if (!g.ai) return { status: "skipped", notice: `${NO_MODEL} The target for this chapter is ${target} new problems with full solutions.`, content: { blocks: [] } };
   // Reuse problems from an interrupted run.
-  const existing = getSection(g.ctx.job.userId, g.guide.id, key);
+  const existing = await getSection(g.ctx.job.userId, g.guide.id, key);
   const problems: Problem[] = existing ? problemsOf(existing.content) : [];
   const hardN = Math.max(1, Math.round(target * g.prefs.assessment.challengeRatio));
   const coreN = Math.max(1, Math.round(target * 0.3));
@@ -256,13 +256,13 @@ async function drillsSection(g: Gen, chapter: Chapter, topic: TopicStat, key: st
   for (const tier of ["core", "exam", "hard"] as const) {
     let guard = 0;
     while (problems.filter((x) => x.tier === tier).length < quota[tier] && guard++ < 12) {
-      g.ctx.checkpoint();
+      await g.ctx.checkpoint();
       const count = Math.min(6, quota[tier] - problems.filter((x) => x.tier === tier).length);
       try {
         const out = await generateStructured(g.ai, drillsPrompt(g.analysis, chapter, topic, g.prefs, { count, tier, startIndex: problems.length + 1, already: problems.map((x) => x.label) }));
         for (const gp of out.problems.slice(0, count)) problems.push(finishProblem({ ...gp, tier }, `${chapter.key}-d${problems.length + 1}`, g));
         // Save after every batch so a restart never repeats paid work.
-        upsertSection(g.ctx.job.userId, g.guide.id, { key, kind: "drills", title: existing?.title ?? "", position: existing?.position ?? 0, status: "ready", content: { blocks: problems } }, "");
+        await upsertSection(g.ctx.job.userId, g.guide.id, { key, kind: "drills", title: existing?.title ?? "", position: existing?.position ?? 0, status: "ready", content: { blocks: problems } }, "");
       } catch (e) {
         if (e instanceof ProviderError && (e.kind === "cancelled" || e.kind === "budget")) throw e;
         failure = errText(e);
@@ -284,7 +284,7 @@ async function sourcePaperSection(g: Gen, kind: "td" | "interro-real" | "exam-re
   const a = g.analysis;
   const meta = a.files.find((f) => f.id === fileId)!;
   const questions = a.questions.filter((q) => q.fileId === fileId);
-  const { corrections } = moduleSources(g.ctx.job.userId, g.guide.projectId, g.module.id);
+  const { corrections } = await moduleSources(g.ctx.job.userId, g.guide.projectId, g.module.id);
   const match = corrections.find((c) => (kind === "td" || kind === "tp" ? c.series && c.series === meta.series : c.year && c.year === meta.year));
   const correctionFile = match ? g.files.find((f) => f.id === match.id) : undefined;
   const correctionText = correctionFile ? wrapSource(correctionFile.ref, correctionFile.filename, correctionFile.pages.map((x) => x.text).join("\n\n").slice(0, 60_000)) : null;
@@ -300,7 +300,7 @@ async function sourcePaperSection(g: Gen, kind: "td" | "interro-real" | "exam-re
 
   if (g.ai) {
     for (let i = 0; i < questions.length; i += 5) {
-      g.ctx.checkpoint();
+      await g.ctx.checkpoint();
       const batch = questions.slice(i, i + 5);
       try {
         const out = await generateStructured(g.ai, solvePrompt(kind === "td" ? "td" : kind === "tp" ? "tp" : kind, meta.filename, batch, correctionText, g.prefs));
@@ -622,11 +622,11 @@ export function verifyGuide(a: AnalysisResult, prefs: Prefs, plan: PlanStep[], s
 export async function generateJob(ctx: JobCtx) {
   const { userId, projectId } = ctx.job;
   const guideId = ctx.job.payload.guideVersionId as string;
-  const guide = getGuide(userId, guideId);
-  const module = getModule(userId, guide.moduleId);
-  const analysis = getAnalysis(userId, guide.analysisId).result;
+  const guide = await getGuide(userId, guideId);
+  const module = await getModule(userId, guide.moduleId);
+  const analysis = (await getAnalysis(userId, guide.analysisId)).result;
   const prefs = guide.settings;
-  const { files } = moduleSources(userId, projectId, module.id);
+  const { files } = await moduleSources(userId, projectId, module.id);
   const provider = await getProvider(userId);
   const ai: AiContext | null = provider ? { provider, userId, projectId, jobId: ctx.job.id, signal: ctx.signal } : null;
   const g: Gen = { ctx, ai, provider, analysis, prefs, module, files, guide };
@@ -634,10 +634,10 @@ export async function generateJob(ctx: JobCtx) {
   const weeklyHours = Number((ctx.job.payload.weeklyHours as number | undefined) ?? 0) || null;
 
   // Record what actually runs (the student may have changed provider since they pressed Generate).
-  if (provider) setGuideProvider(userId, guideId, { id: provider.id, label: provider.label, model: provider.model, realAI: provider.realAI });
-  setGuideStatus(userId, guideId, "generating");
-  ctx.log(provider ? `Writing with ${provider.label}.` : "No model configured: building the evidence-based parts and source extracts only.");
-  const done = new Map(listSections(userId, guideId).filter((s) => s.status === "ready").map((s) => [s.key, s]));
+  if (provider) await setGuideProvider(userId, guideId, { id: provider.id, label: provider.label, model: provider.model, realAI: provider.realAI });
+  await setGuideStatus(userId, guideId, "generating");
+  await ctx.log(provider ? `Writing with ${provider.label}.` : "No model configured: building the evidence-based parts and source extracts only.");
+  const done = new Map((await listSections(userId, guideId)).filter((s) => s.status === "ready").map((s) => [s.key, s]));
   let stageName = "";
   const STAGE: Record<SectionKind, string> = {
     overview: "Overview and priority matrix", cram: "Cram sheet", chapter: "Course chapters", drills: "Course chapters", td: "TDs", "interro-real": "Interros", "mock-interro": "Interros",
@@ -647,9 +647,9 @@ export async function generateJob(ctx: JobCtx) {
   try {
     for (let i = 0; i < plan.length; i++) {
       const step = plan[i];
-      ctx.checkpoint();
-      ctx.steps(i, plan.length);
-      if (STAGE[step.kind] !== stageName) ctx.stage((stageName = STAGE[step.kind]));
+      await ctx.checkpoint();
+      await ctx.steps(i, plan.length);
+      if (STAGE[step.kind] !== stageName) await ctx.stage((stageName = STAGE[step.kind]));
       if (done.has(step.key) && step.kind !== "sources") continue; // resume: keep finished work
       let part: Pick<GuideSection, "content" | "notice" | "status"> & { title?: string };
       const chapterKey = step.key.split(":")[1];
@@ -660,7 +660,7 @@ export async function generateJob(ctx: JobCtx) {
         case "overview": part = { status: "ready", content: overviewSection(g) }; break;
         case "chapter": part = await chapterSection(g, chapter!, topic!); break;
         case "drills":
-          upsertSection(userId, guideId, { key: step.key, kind: "drills", title: step.title, position: i, status: "failed", content: getSection(userId, guideId, step.key)?.content ?? { blocks: [] } }, "");
+          await upsertSection(userId, guideId, { key: step.key, kind: "drills", title: step.title, position: i, status: "failed", content: (await getSection(userId, guideId, step.key))?.content ?? { blocks: [] } }, "");
           part = await drillsSection(g, chapter!, topic!, step.key);
           break;
         case "td": case "interro-real": case "exam-real": case "tp": part = await sourcePaperSection(g, step.kind, fileId!); break;
@@ -681,21 +681,21 @@ export async function generateJob(ctx: JobCtx) {
           }
           break;
         }
-        case "sources": part = { status: "ready", content: sourcesSection(g, listSections(userId, guideId).filter((s) => s.kind !== "sources")) }; break;
+        case "sources": part = { status: "ready", content: sourcesSection(g, (await listSections(userId, guideId)).filter((s) => s.kind !== "sources")) }; break;
       }
       const section: GuideSection = { key: step.key, kind: step.kind, title: part.title ?? step.title, position: i, status: part.status, notice: part.notice, content: part.content };
-      upsertSection(userId, guideId, section, `${section.title}\n${plainText(section.content)}`.slice(0, 400_000));
-      if (part.status === "failed") ctx.log(`${step.title}: ${part.notice ?? "failed"}`, "warn");
+      await upsertSection(userId, guideId, section, `${section.title}\n${plainText(section.content)}`.slice(0, 400_000));
+      if (part.status === "failed") await ctx.log(`${step.title}: ${part.notice ?? "failed"}`, "warn");
     }
   } catch (e) {
     const cancelled = (e instanceof ProviderError && e.kind === "cancelled") || ctx.signal.aborted || (e instanceof Error && e.constructor.name === "JobCancelled");
-    setGuideStatus(userId, guideId, cancelled ? "cancelled" : "failed");
+    await setGuideStatus(userId, guideId, cancelled ? "cancelled" : "failed");
     throw e;
   }
-  ctx.steps(plan.length, plan.length);
-  ctx.stage("Verification");
-  const sections = listSections(userId, guideId);
+  await ctx.steps(plan.length, plan.length);
+  await ctx.stage("Verification");
+  const sections = await listSections(userId, guideId);
   const report = verifyGuide(analysis, prefs, plan, sections, Object.keys(guide.sources), !!provider);
-  setGuideStatus(userId, guideId, report.items.some((x) => x.status !== "pass") ? "complete_with_gaps" : "complete", report);
-  ctx.log(`Verification: ${report.summary}.`, report.items.some((x) => x.status === "fail") ? "warn" : "info");
+  await setGuideStatus(userId, guideId, report.items.some((x) => x.status !== "pass") ? "complete_with_gaps" : "complete", report);
+  await ctx.log(`Verification: ${report.summary}.`, report.items.some((x) => x.status === "fail") ? "warn" : "info");
 }

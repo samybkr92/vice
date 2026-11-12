@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (!user.onboarded) redirect("/onboarding");
-  const { prefs } = getUserPrefs(user.id);
+  const { prefs } = await getUserPrefs(user.id);
   return (
     <>
       <ApplyTheme theme={prefs.visual.theme} motionOff={prefs.reading.reducedMotion === "on"} />

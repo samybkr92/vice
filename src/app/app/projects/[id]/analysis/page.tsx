@@ -3,6 +3,7 @@ import { AnalysisEditor } from "@/components/AnalysisEditor";
 import { JobPanel } from "@/components/JobPanel";
 import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
 
+export const maxDuration = 300; // server actions on this page start background jobs that finish in after()
 export const metadata = { title: "Evidence analysis" };
 
 export default async function AnalysisPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {

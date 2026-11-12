@@ -15,10 +15,10 @@ export default async function PracticePage({ params, searchParams }: { params: P
   const { s } = await searchParams;
   const { user, guide, module, prefs, sources } = await loadGuide(id);
   const css = <style>{themeCss(prefs, ".guide") + guideCss}</style>;
-  const attempts = listAttempts(user.id, id);
+  const attempts = await listAttempts(user.id, id);
 
   if (s) {
-    const section = getSection(user.id, id, s);
+    const section = await getSection(user.id, id, s);
     const parts = section ? renderProblemParts(section, { prefs, sources }) : [];
     if (!section || !parts.length)
       return <main id="main" className="wrap narrow page"><h1>Nothing to practise here</h1><p className="muted">This section has no questions.</p><Link className="btn btn-primary" href={`/app/guides/${id}/practice`}>Back to practice</Link></main>;
@@ -37,7 +37,7 @@ export default async function PracticePage({ params, searchParams }: { params: P
     );
   }
 
-  const sections = listSections(user.id, id).filter((x) => problemsOf(x.content).length > 0);
+  const sections = (await listSections(user.id, id)).filter((x) => problemsOf(x.content).length > 0);
   const best = (key: string) => attempts.filter((a) => a.sectionKey === key && a.score != null);
   return (
     <main id="main" className="wrap page">

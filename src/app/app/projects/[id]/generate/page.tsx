@@ -10,13 +10,14 @@ import { config } from "@/server/config";
 import { buildPlan, estimatePlan } from "@/server/pipeline/generate";
 import { projectPrefs } from "@/server/repo";
 
+export const maxDuration = 300; // server actions on this page start background jobs that finish in after()
 export const metadata = { title: "Customise & generate" };
 
 export default async function GeneratePage({ params }: { params: Promise<{ id: string }> }) {
   const data = await loadProject((await params).id);
   const { user, project, analyses, guides, jobs } = data;
-  const prefs = projectPrefs(user.id, project);
-  const st = providerStatusFor(user.id);
+  const prefs = await projectPrefs(user.id, project);
+  const st = await providerStatusFor(user.id);
   const hasModel = st.configured;
   const plans: ModulePlan[] = analyses.map(({ module, run }) => {
     const base = { id: module.id, name: module.name, approved: !!run?.approvedAt, hasAnalysis: !!run, validated: !!run?.result.validated, existing: guides.filter((g) => g.moduleId === module.id).length };
@@ -34,7 +35,7 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
   const genJobs = jobs.filter((j) => j.type === "generate");
   const activeJobs = genJobs.filter((j) => j.status === "queued" || j.status === "running");
   const stopped = genJobs.filter((j) => j.status === "failed" || j.status === "cancelled").slice(0, 2);
-  const used = projectTokensUsed(project.id);
+  const used = await projectTokensUsed(project.id);
   const overridden = Object.keys(project.prefsOverride).length > 0;
   const moduleOf = (jobPayload: Record<string, unknown>) => {
     const g = guides.find((x) => x.id === jobPayload.guideVersionId);

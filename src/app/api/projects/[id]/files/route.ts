@@ -4,12 +4,13 @@ import { rateLimit } from "@/server/db";
 import { UploadLimit, storeUpload } from "@/server/uploads";
 
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 /** Authenticated upload into private storage. One file per request keeps memory bounded and errors per-file. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = await params;
-  return withUser(req, async (user) => {
-    if (!rateLimit(`upload:${user.id}`, 300, 3600)) return jsonRes({ error: "Upload limit reached for this hour. Try again later." }, 429);
+  return await withUser(req, async (user) => {
+    if (!(await rateLimit(`upload:${user.id}`, 300, 3600))) return jsonRes({ error: "Upload limit reached for this hour. Try again later." }, 429);
     const declared = Number(req.headers.get("content-length") ?? 0);
     if (declared > config.maxUploadBytes + 64 * 1024) return jsonRes({ error: `Files can be up to ${Math.round(config.maxUploadBytes / 1048576)} MB.` }, 413);
     const form = await req.formData().catch(() => null);
