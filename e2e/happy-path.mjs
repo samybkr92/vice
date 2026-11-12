@@ -146,7 +146,7 @@ async function main() {
   });
 
   await step("open the guide, navigate, search, mark progress; it persists", async () => {
-    await page.getByRole("link", { name: /Open your guides/ }).click();
+    await page.getByRole("link", { name: /Open your guides/ }).first().click();
     await page.getByRole("link", { name: "Read", exact: true }).click();
     await page.waitForURL("**/app/guides/gde_*");
     guideUrl = page.url().split("?")[0];
@@ -215,7 +215,7 @@ async function main() {
   });
 
   await step("bring your own key: providers listed with Claude first, bad keys refused, nothing echoed", async () => {
-    await page.goto(BASE + "/app/settings");
+    await page.goto(BASE + "/app/settings/ai");
     const names = await page.locator("main .stack > article h3").allInnerTexts();
     assert(names.slice(0, 3).join("|") === "Instance default|Claude|Google Gemini", "provider order wrong: " + names.join("|"));
     assert(["Kimi (Moonshot AI)", "Groq", "OpenRouter", "Mistral", "DeepSeek"].every((n) => names.includes(n)), "provider missing");

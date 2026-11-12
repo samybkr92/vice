@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Reader } from "@/components/Reader";
+import { Reader } from "@/components/reader/Reader";
 import { PART_OF_KIND } from "@/lib/ast";
 import { guideCss, themeCss } from "@/lib/guide-css";
 import { PRESET_INFO, isRtl } from "@/lib/prefs";

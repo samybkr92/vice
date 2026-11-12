@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { AnalysisEditor } from "@/components/AnalysisEditor";
-import { JobPanel } from "@/components/JobPanel";
-import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
+import { AnalysisEditor } from "@/components/app/AnalysisEditor";
+import { JobPanel } from "@/components/app/JobPanel";
+import { ProjectFrame, loadProject } from "@/components/app/ProjectFrame";
 
 export const maxDuration = 300; // server actions on this page start background jobs that finish in after()
 export const metadata = { title: "Evidence analysis" };

@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { deleteProjectAction, startAnalysisAction } from "@/app/actions";
-import { ActionButton } from "@/components/ActionButton";
-import { InventoryTable } from "@/components/InventoryTable";
-import { JobPanel } from "@/components/JobPanel";
-import { ModuleDates } from "@/components/ModuleDates";
-import { ProjectFrame, loadProject } from "@/components/ProjectFrame";
-import { UploadZone } from "@/components/UploadZone";
+import { startAnalysisAction } from "@/app/actions";
+import { ActionButton } from "@/components/shared/ActionButton";
+import { InventoryTable } from "@/components/app/InventoryTable";
+import { JobPanel } from "@/components/app/JobPanel";
+import { ProjectFrame, loadProject } from "@/components/app/ProjectFrame";
+import { UploadZone } from "@/components/app/UploadZone";
 import { config } from "@/server/config";
 import { FILE_KINDS, KIND_LABELS, coverageMatrix } from "@/server/inventory";
 import { isUsable } from "@/server/repo";
@@ -66,14 +65,9 @@ export default async function ProjectFiles({ params }: { params: Promise<{ id: s
           </section>
         )}
 
-        <section className="card" aria-labelledby="md-h">
-          <h3 id="md-h">Exam dates</h3>
-          <ModuleDates modules={modules.map((m) => ({ id: m.id, name: m.name, examDate: m.examDate }))} />
-        </section>
-
         <section className="card" aria-labelledby="next-h">
           <h3 id="next-h">Approve the inventory and analyse</h3>
-          <p className="small muted">The analysis reads every included TD, interro, exam and TP question in full, module by module. It does not call a paid model unless one is configured, and it never changes your files.</p>
+          <p className="small muted">The analysis reads every included TD, interro, exam and TP question in full, module by module. It does not call a paid model unless one is configured, and it never changes your files. Exam dates are in this project&apos;s <Link href={`/app/projects/${project.id}/settings`}>Settings</Link>.</p>
           {unassigned > 0 && <p className="note note-warn">{unassigned} included file(s) are not assigned to a module. Assign or exclude them first.</p>}
           {analysisJob ? <JobPanel jobId={analysisJob.id} initial={analysisJob} /> : (
             <div className="row">
@@ -85,11 +79,6 @@ export default async function ProjectFiles({ params }: { params: Promise<{ id: s
           )}
         </section>
 
-        <details>
-          <summary className="small muted" style={{ cursor: "pointer" }}>Delete this project</summary>
-          <p className="small muted" style={{ marginTop: "0.5rem" }}>Deletes the uploaded originals, extracted text, analyses, guides and progress for this project. This cannot be undone.</p>
-          <ActionButton className="btn btn-danger btn-sm" action={deleteProjectAction.bind(null, project.id)} confirmText={`Delete "${project.name}" and everything in it? This cannot be undone.`}>Delete project</ActionButton>
-        </details>
       </div>
     </ProjectFrame>
   );
