@@ -16,3 +16,19 @@ export function Reveal() {
   }, []);
   return null;
 }
+
+/** Pointer spotlight on `.spot` cards (sets --mx/--my) and a one-off count-up on `[data-count]`. */
+export function Fx() {
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const t = (e.target as HTMLElement | null)?.closest<HTMLElement>(".spot");
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      t.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      t.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onMove);
+  }, []);
+  return null;
+}

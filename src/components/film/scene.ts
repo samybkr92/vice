@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { createFilm, follow as _follow, mix, seg, slab, sstep, type FilmCtx, type Film } from "./engine";
 import { glowTexture, surface } from "./canvasUi";
-import { drawChip, drawCover, drawPaper, type Block, type ChipState, type PaperState } from "./papers";
+import { drawChip, drawCover, initPaperFonts, drawPaper, type Block, type ChipState, type PaperState } from "./papers";
 import { createGround } from "./sky";
 import { KEYS } from "./shots";
 
@@ -40,9 +40,9 @@ const lerpPose = (a: Pose, b: Pose, t: number): Pose => ({ x: mix(a.x, b.x, t), 
 const PAPER_DIM = (i: number): [number, number] => (i === HERO ? [1024, 1448] : [768, 1086]);
 
 export async function createScene(canvas: HTMLCanvasElement, opts: { light: boolean; reduced: boolean; rtl?: boolean; onProgress?: (k: number) => void }): Promise<Film> {
+  await initPaperFonts();
   return createFilm(canvas, {
     keys: KEYS, light: opts.light, reduced: opts.reduced, rtl: opts.rtl, onProgress: opts.onProgress,
-    fonts: ['700 32px "Inter"', '500 20px "Inter"'],
     background: "#07080a",
     bloom: { strength: 0.55, radius: 0.5, threshold: 1.1 },
     build: (ctx) => build(ctx),

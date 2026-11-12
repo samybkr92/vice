@@ -19,9 +19,17 @@ export interface PaperState {
   timer?: string;
 }
 
-const SANS = '"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
-const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+let SANS = '"Instrument Sans", ui-sans-serif, system-ui, sans-serif';
+let SERIF = '"Instrument Serif", Georgia, serif';
+let MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+/** Resolve the page's next/font families (hashed names live in CSS variables) and wait until they are usable. */
+export async function initPaperFonts(): Promise<void> {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n: string, fb: string) => { const x = cs.getPropertyValue(n).trim(); return x ? `${x}, ${fb}` : fb; };
+  SANS = v("--f-body", SANS); SERIF = v("--f-accent", SERIF); MONO = v("--f-mono", MONO);
+  const display = v("--f-display", SANS);
+  await Promise.all([`600 32px ${SANS}`, `400 32px ${SERIF}`, `700 20px ${MONO}`, `700 32px ${display}`].map((f) => document.fonts.load(f).catch(() => [])));
+}
 const ACCENT = "#ff5a36";
 
 export function drawPaper(g: CanvasRenderingContext2D, W: number, H: number, s: PaperState) {
@@ -59,7 +67,7 @@ export function drawPaper(g: CanvasRenderingContext2D, W: number, H: number, s: 
 
   // title
   g.textAlign = "left"; g.textBaseline = "alphabetic";
-  g.fillStyle = "#1c1a16"; g.font = `700 ${7.4 * u}px ${SERIF}`;
+  g.fillStyle = "#1c1a16"; g.font = `400 ${8.6 * u}px ${SERIF}`;
   g.fillText(s.title, 12.5 * u, 25 * u);
   g.fillStyle = "#6a6558"; g.font = `500 ${3.1 * u}px ${SANS}`;
   g.fillText(s.sub, 12.5 * u, 31 * u);
@@ -133,7 +141,7 @@ export function drawCover(g: CanvasRenderingContext2D, W: number, H: number, s: 
   }
   g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `700 ${2.7 * u}px ${MONO}`; g.textAlign = "left"; g.textBaseline = "alphabetic";
   g.fillText("STUDY GRID · STUDY GUIDE", 21.5 * u, 14.2 * u);
-  g.fillStyle = "#fff"; g.font = `700 ${12.5 * u}px ${SERIF}`;
+  g.fillStyle = "#fff"; g.font = `400 ${14.5 * u}px ${SERIF}`;
   g.fillText(s.title, 9 * u, 58 * u, 84 * u);
   g.font = `500 ${3.6 * u}px ${SANS}`; g.fillStyle = "rgba(255,255,255,0.88)";
   g.fillText(s.sub, 9 * u, 66 * u, 84 * u);

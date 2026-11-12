@@ -3,8 +3,8 @@ import { FilmExperience } from "@/components/film/FilmExperience";
 import { Fallback } from "@/components/marketing/Fallback";
 import { Header } from "@/components/marketing/Header";
 import { HeadScript } from "@/components/marketing/HeadScript";
-import { Reveal } from "@/components/marketing/Reveal";
-import { Facts, Faq, Features, FinalCta, Footer, Inside, Pricing, Trust } from "@/components/marketing/Sections";
+import { Fx, Reveal } from "@/components/marketing/Reveal";
+import { Facts, Faq, Marquee, Features, FinalCta, Footer, Inside, Pricing, Trust } from "@/components/marketing/Sections";
 import { currentUser } from "@/server/auth";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
@@ -20,6 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <Fallback signedIn={signedIn} />
         <div className="film-after">
           <Facts />
+          <Marquee />
           <Features />
           <Inside />
           <Pricing />
@@ -30,6 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </main>
       <Footer signedIn={signedIn} />
       <Reveal />
+      <Fx />
     </div>
   );
 }
