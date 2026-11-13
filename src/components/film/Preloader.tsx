@@ -47,8 +47,9 @@ export function Preloader({ progress, onDone }: { progress: number; onDone: () =
   return (
     <div className="pl" ref={root} role="status" aria-label="Loading the film">
       <div className="pl-inner">
-        <div className="pl-mark" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
-        <p className="pl-name">Study Grid</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="pl-logo" src="/brand/vice-logo.svg" alt="Vice" width={233} height={105} />
+        <p className="pl-name">sharpening pencils…</p>
         <div className="pl-row"><span className="pl-num" ref={num}>000</span><span className="pl-bar"><i ref={bar as React.RefObject<HTMLElement>} /></span></div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-# Study Grid — contributor notes
+# Vice — contributor notes
 
 Next.js 16 (App Router) + TypeScript. Postgres: `DATABASE_URL` (Neon) via `pg`, otherwise an embedded PGlite in `DATA_DIR` so local dev and tests need no services.
 

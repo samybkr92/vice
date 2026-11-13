@@ -342,7 +342,7 @@ export function Reader(p: Props) {
           )}
           {panel === "checks" && p.verification && (
             <>
-              <p className="small muted">{p.verification.summary}. “Not verifiable” means Study Grid could not check it automatically, not that it is wrong.</p>
+              <p className="small muted">{p.verification.summary}. “Not verifiable” means Vice could not check it automatically, not that it is wrong.</p>
               <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                 {p.verification.items.map((it) => (
                   <li key={it.id} style={{ borderBottom: "1px solid var(--line)", padding: "0.55rem 0" }}>

@@ -30,7 +30,7 @@ export interface Chapter {
 export const CHAPTERS: Chapter[] = [
   {
     id: "hero", n: "00", rail: "2:47 AM", title: ["It's [2:47] AM.", "*The exam is at 9.*"], note: "(you, probably)",
-    text: "Good news: your exam is already hiding in your past papers. Study Grid reads every question in them and builds you a real study book. Bad news: you still have to read it.",
+    text: "Good news: your exam is already hiding in your past papers. Vice reads every question in them and builds you a real study book. Bad news: you still have to read it.",
     kubo: "zzz… hoo's awake at 2:47?",
   },
   {

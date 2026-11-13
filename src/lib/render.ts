@@ -309,7 +309,7 @@ export function renderGuideDocument(meta: GuideDocMeta, sections: GuideSection[]
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="generator" content="Study Grid">
+<meta name="generator" content="Vice">
 <title>${esc(meta.title)}</title>
 <style>${themeCss(prefs, ":root")}${guideCss}
 body{margin:0;background:var(--g-bg);color:var(--g-ink)}
@@ -319,7 +319,7 @@ body{margin:0;background:var(--g-bg);color:var(--g-ink)}
 <body class="guide">
 <main class="doc">
 <header class="doc-head">
-<p class="eyebrow">Study Grid · ${esc(meta.versionLabel)}</p>
+<p class="eyebrow">Vice · ${esc(meta.versionLabel)}</p>
 <h1 dir="auto">${esc(meta.title)}</h1>
 <p class="doc-sub" dir="auto">${esc(meta.subtitle)}</p>
 <p class="doc-meta">Generated ${esc(meta.generatedAt)} · ${esc(meta.providerLabel)} · ${esc(meta.verificationSummary)}</p>

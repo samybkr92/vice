@@ -69,7 +69,7 @@ export default async function Dashboard() {
           <div className="empty">
             <KuboSay mood="wave">Hoo! Start with the module that scares you most.</KuboSay>
             <h3>Start with one module</h3>
-            <p>Create a project, drop in your lectures, TDs and past papers, and review what Study Grid finds before anything is generated.</p>
+            <p>Create a project, drop in your lectures, TDs and past papers, and review what Vice finds before anything is generated.</p>
             <Link className="btn btn-primary" href="/app/projects/new">Create your first project</Link>
           </div>
         ) : (

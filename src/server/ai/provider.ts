@@ -69,7 +69,7 @@ export function providerStatus(): ProviderStatus {
   switch (config.aiProvider) {
     case "anthropic":
       return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN
-        ? { id: "anthropic", configured: true, label: "Claude (hosted API)", model: config.anthropicModel, note: "Hosted model. Usage is billed to the operator of this Study Grid instance.", ...base }
+        ? { id: "anthropic", configured: true, label: "Claude (hosted API)", model: config.anthropicModel, note: "Hosted model. Usage is billed to the operator of this Vice instance.", ...base }
         : { id: "anthropic", configured: false, label: "Claude (hosted API)", model: config.anthropicModel, note: "AI_PROVIDER=anthropic but no API key is set.", ...base };
     case "openai-compatible":
       return config.openaiBaseUrl && config.openaiModel

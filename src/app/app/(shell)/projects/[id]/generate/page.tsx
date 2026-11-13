@@ -59,7 +59,7 @@ export default async function GeneratePage({ params }: { params: Promise<{ id: s
           <p className={`note ${st.configured && st.id !== "fixture" ? "" : "note-warn"}`}>
             <strong>{st.label}{st.model ? ` · ${st.model}` : ""}.</strong> {st.note} <Link href="/app/settings/ai">Change model</Link>
             {st.configured && !st.byok && config.projectTokenBudget > 0 && <> This project has used {Math.round(used / 1000)}k of its {Math.round(config.projectTokenBudget / 1000)}k token budget.</>}
-            {st.id === "anthropic" && st.configured && <> Your documents are sent to the provider to write the guide. Study Grid does not use them to train shared models.</>}
+            {st.id === "anthropic" && st.configured && <> Your documents are sent to the provider to write the guide. Vice does not use them to train shared models.</>}
           </p>
         </section>
 
