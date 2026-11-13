@@ -1,5 +1,6 @@
 "use client";
 
+import { Kubo } from "@/components/shared/Kubo";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -87,7 +88,7 @@ export function JobPanel({ jobId, initial, label }: { jobId: string; initial: Jo
       <p className="small muted" role="status" aria-live="polite" style={{ margin: "0.4rem 0 0.8rem" }}>
         {job.status === "queued" && "Waiting for the worker."}
         {job.status === "running" && `${job.stage ?? "Starting"}${job.stepsTotal ? ` — step ${Math.min(job.stepsDone + 1, job.stepsTotal)} of ${job.stepsTotal}` : ""}. Long steps can take several minutes; time remaining is not estimated.`}
-        {job.status === "succeeded" && "Finished."}
+        {job.status === "succeeded" && <span className="job-done"><Kubo mood="cheer" size={64} /> Finished. Hoo-ray!</span>}
         {job.status === "cancelled" && "Cancelled. Finished steps are kept; retry continues from there."}
         {job.status === "failed" && `Stopped: ${job.error ?? "unknown error"}. Finished steps are kept; retry continues from there.`}
       </p>

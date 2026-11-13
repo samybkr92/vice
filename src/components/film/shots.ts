@@ -1,40 +1,81 @@
 /** Shot list: the single source of truth shared by the scene and the DOM. */
 import type { CameraKey } from "./engine";
 
-export type ChapterId = "hero" | "files" | "read" | "evidence" | "shape" | "practice" | "start";
+export type ChapterId = "hero" | "files" | "board" | "city" | "book" | "practice" | "start";
 
 /** [id, from, to]: the camera settles inside each window; transitions fill the gaps. */
 export const WINDOWS: [ChapterId, number, number][] = [
-  ["hero", 0, 0.08],
-  ["files", 0.13, 0.25],
-  ["read", 0.31, 0.43],
-  ["evidence", 0.5, 0.62],
-  ["shape", 0.69, 0.8],
-  ["practice", 0.86, 0.95],
-  ["start", 0.975, 1],
+  ["hero", 0, 0.07],
+  ["files", 0.12, 0.2],
+  ["board", 0.26, 0.36],
+  ["city", 0.42, 0.52],
+  ["book", 0.58, 0.68],
+  ["practice", 0.74, 0.84],
+  ["start", 0.92, 1],
 ];
 
-export interface Chapter { id: ChapterId; n: string; rail: string; title: [string, string]; text: string; fine?: string }
+export interface Chapter {
+  id: ChapterId;
+  n: string;
+  rail: string;
+  title: [string, string];
+  text: string;
+  fine?: string;
+  /** What Kubo says in this chapter (speech bubble over the 3D owl). */
+  kubo: string;
+  /** A hand-written margin note next to the title. */
+  note?: string;
+}
+
 export const CHAPTERS: Chapter[] = [
-  { id: "hero", n: "00", rail: "Start", title: ["Your exam is already", "in your past papers."], text: "Upload your course, TDs and old exams. Study Grid reads every question, shows you what is actually examined, and builds a complete study book." },
-  { id: "files", n: "01", rail: "Files", title: ["Drop in", "everything."], text: "Lectures, slides, TDs, TPs, interros, exams, corrections. Each file is opened and classified by its content, duplicates are set aside, and your originals are never touched." },
-  { id: "read", n: "02", rail: "Questions", title: ["Every question,", "read in full."], text: "Not a sample. Each exam, interro and TD question is counted, matched to a chapter and typed by format, with its source file and page." },
-  { id: "evidence", n: "03", rail: "Evidence", title: ["See what is", "really examined."], text: "Topic weights with their denominators, then a priority matrix: Must-Master, High Probability, Low Yield. With no past papers it says so, instead of guessing.", fine: "Illustration. Your own weights always show their denominator." },
-  { id: "shape", n: "04", rail: "Shape", title: ["Shape the", "book."], text: "Detailed to night-before. English, French or Arabic. Every setting has a live preview and is stored with the guide it produced." },
-  { id: "practice", n: "05", rail: "Practice", title: ["Practise like", "the real paper."], text: "Drill banks per chapter, mock interros and exams modelled on yours: timed, self-marked, and always labelled as generated." },
-  { id: "start", n: "06", rail: "Begin", title: ["Start with the module", "that worries you."], text: "Free to try. Bring your own AI key, or use the instance default." },
+  {
+    id: "hero", n: "00", rail: "2:47 AM", title: ["It's [2:47] AM.", "*The exam is at 9.*"], note: "(you, probably)",
+    text: "Good news: your exam is already hiding in your past papers. Study Grid reads every question in them and builds you a real study book. Bad news: you still have to read it.",
+    kubo: "zzz… hoo's awake at 2:47?",
+  },
+  {
+    id: "files", n: "01", rail: "Upload", title: ["Dump [everything].", "*Even the blurry photos.*"], note: "PDF · Word · photos · chaos",
+    text: "Lectures, slides, TDs, TPs, interros, old exams, corrections. PDF, Word, PowerPoint, or a photo of the board taken at a weird angle. Duplicates like “TD2 final (3).pdf” get caught.",
+    kubo: "Feed me everything!",
+  },
+  {
+    id: "board", n: "02", rail: "Questions", title: ["Every [question],", "*investigated.*"], note: "all 142 of them",
+    text: "Not a sample. Every exam, interro and TD question is read, matched to a chapter, typed by format and pinned to its source file and page.",
+    fine: "Illustration with sample papers.",
+    kubo: "Every. Single. Question.",
+  },
+  {
+    id: "city", n: "03", rail: "Evidence", title: ["See what the [exam]", "*actually loves.*"], note: "tallest = study first",
+    text: "Topics become towers: the taller, the more your papers asked about it, with the count behind every number. No past papers? It tells you, instead of guessing.",
+    fine: "Illustration. Your own weights always show their denominator.",
+    kubo: "That tall one? Study it first.",
+  },
+  {
+    id: "book", n: "04", rail: "Book", title: ["A [real] book.", "*Not a summary.*"], note: "EN · FR · عربي",
+    text: "Chapters that define every symbol and show every step, in English, French or Arabic, from Detailed to Night-before. Anything generated is labelled, always.",
+    kubo: "Actual steps. No “trivial”.",
+  },
+  {
+    id: "practice", n: "05", rail: "Practice", title: ["[Practise] like", "*it's the real one.*"], note: "no peeking at answers",
+    text: "20+ new problems per chapter, mock interros and mock exams modelled on yours, with a timer and marking schemes. You mark yourself, honestly.",
+    kubo: "Timer on. Phone away.",
+  },
+  {
+    id: "start", n: "06", rail: "Sunrise", title: ["Go to [sleep].", "*You have a plan.*"], note: "zzz… finally",
+    text: "Free to start. Use the instance's AI or bring your own key. Your files stay private and yours.",
+    kubo: "Sleep! You've got a plan.",
+  },
 ];
 
-const A: CameraKey[1] = [0.6, 1.8, 6.0];
-const AT: CameraKey[2] = [0, 1.55, 0];
 /** Camera path: settles at every key. Positions are in world units; offsets push the subject toward the free side. */
 export const KEYS: CameraKey[] = [
-  [0.0, A, AT, -0.2],
-  [0.04, [0.8, 1.85, 5.8], AT, -0.2],
-  [0.19, [0.4, 2.0, 9.4], [0.4, 1.7, 0], -0.19],
-  [0.37, [0.7, 1.95, 6.6], [0.6, 1.7, 0], -0.2],
-  [0.56, [0.4, 4.7, 8.6], [0.2, 1.1, 0], -0.2],
-  [0.745, [1.3, 4.3, 5.9], [0, 0.4, 0], -0.2],
-  [0.905, [0.3, 2.9, 7.4], [0.4, 1.3, 0], -0.2],
-  [1.0, [0, 4.4, 10.6], [0, 1.1, 0], -0.08],
+  [0.0, [2.7, 1.5, 3.7], [-0.45, 0.55, -0.55], -0.2],
+  [0.05, [2.1, 1.25, 3.0], [-0.65, 0.6, -0.65], -0.2],
+  [0.16, [1.1, 2.9, 6.4], [0.1, 1.55, -0.4], -0.16],
+  [0.31, [0.75, 3.5, 4.3], [0.15, 3.4, -2.6], -0.12],
+  [0.47, [3.9, 5.0, 4.8], [0.2, 0.95, -0.25], -0.14],
+  [0.63, [2.1, 3.3, 3.9], [0.1, 2.55, 0.1], -0.16],
+  [0.79, [1.2, 2.7, 2.9], [0.2, 0.15, 0.15], -0.15],
+  [0.96, [3.1, 2.1, 5.7], [-0.35, 0.85, -0.7], -0.18],
+  [1.0, [3.2, 2.15, 5.9], [-0.35, 0.85, -0.7], -0.18],
 ];

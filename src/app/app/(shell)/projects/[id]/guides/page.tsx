@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KuboSay } from "@/components/shared/Kubo";
 import { ProjectFrame, loadProject } from "@/components/app/ProjectFrame";
 import { PRESET_INFO, LANGUAGE_LABELS } from "@/lib/prefs";
 
@@ -14,7 +15,7 @@ export default async function GuidesPage({ params }: { params: Promise<{ id: str
     <ProjectFrame data={data} step={4}>
       <div className="stack">
         {!guides.length && (
-          <div className="empty"><h2>No guide yet</h2><p>Approve the analysis, choose your settings and generate.</p><Link className="btn btn-primary" href={`/app/projects/${project.id}/generate`}>Customise & generate</Link></div>
+          <div className="empty"><KuboSay mood="sleepy">No guide yet… wake me when it&apos;s generated.</KuboSay><h2>No guide yet</h2><p>Approve the analysis, choose your settings and generate.</p><Link className="btn btn-primary" href={`/app/projects/${project.id}/generate`}>Customise & generate</Link></div>
         )}
         {project.scope === "semester" && guides.some((g) => ready(g.status)) && (
           <section className="card" aria-labelledby="mb-h">

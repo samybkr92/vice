@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { KuboSay } from "@/components/shared/Kubo";
 import { providerStatusFor } from "@/server/ai/provider";
 import { requireUser } from "@/server/auth";
 import { all } from "@/server/db";
@@ -34,7 +35,12 @@ export default async function Dashboard() {
   const modelOk = st.configured && st.id !== "fixture";
   return (
     <main id="main" className="page-wrap">
-      <PageHeader eyebrow="Overview" title={<>Welcome back, <em>{first}</em></>} description="Pick up where you left off, or start a new module." actions={<Link className="btn btn-primary" href="/app/projects/new">New project</Link>} />
+      <PageHeader eyebrow="Overview" title={<>Welcome back, <span className="hl">{first}</span></>} description="Pick up where you left off, or start a new module." actions={<Link className="btn btn-primary" href="/app/projects/new">New project</Link>} />
+      <div className="dash-kubo">
+        <KuboSay mood={exams[0] && days(exams[0].exam_date) <= 3 ? "study" : readyCount > 0 ? "cheer" : projects.length ? "happy" : "wave"}>
+          {exams[0] && days(exams[0].exam_date) <= 3 ? `${exams[0].name} in ${days(exams[0].exam_date)} day${days(exams[0].exam_date) === 1 ? "" : "s"}. Mock exam, then sleep. Deal?` : readyCount > 0 ? "Your guide is ready. Go read it, I'll guard the coffee." : projects.length ? "Next step's below. One thing at a time." : "Hoo's ready to study? Let's set up your first module."}
+        </KuboSay>
+      </div>
 
       {exams[0] && (
         <section className="countdown" aria-label="Next exam">
@@ -61,6 +67,7 @@ export default async function Dashboard() {
         <div className="row spread"><h2 id="proj-h">Projects</h2></div>
         {projects.length === 0 ? (
           <div className="empty">
+            <KuboSay mood="wave">Hoo! Start with the module that scares you most.</KuboSay>
             <h3>Start with one module</h3>
             <p>Create a project, drop in your lectures, TDs and past papers, and review what Study Grid finds before anything is generated.</p>
             <Link className="btn btn-primary" href="/app/projects/new">Create your first project</Link>

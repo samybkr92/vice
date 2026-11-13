@@ -31,12 +31,14 @@ export async function initPaperFonts(): Promise<void> {
   await Promise.all([`600 32px ${SANS}`, `400 32px ${SERIF}`, `700 20px ${MONO}`, `700 32px ${display}`].map((f) => document.fonts.load(f).catch(() => [])));
 }
 const ACCENT = "#ff5a36";
+const HL = ["#f7ff4a", "#ff7ec0", "#7dffa6", "#7fe3ff"];
+const INK = "#1c1433";
 
 export function drawPaper(g: CanvasRenderingContext2D, W: number, H: number, s: PaperState) {
   const u = W / 100;
   const col = KIND_COLOR[s.kind];
   g.clearRect(0, 0, W, H);
-  g.fillStyle = "#f3eee3";
+  g.fillStyle = "#ece6d8";
   g.fillRect(0, 0, W, H);
   // faint ruled grid, as on exam paper
   g.strokeStyle = "rgba(60,50,30,0.045)";
@@ -81,10 +83,21 @@ export function drawPaper(g: CanvasRenderingContext2D, W: number, H: number, s: 
     const y0 = 38.5 * u + j * (bh + 3.2 * u);
     const a = Math.max(0, Math.min(1, s.hl * n - j));
     if (a > 0) {
-      g.fillStyle = `rgba(255,90,54,${0.13 * a})`;
-      rr(g, 12 * u, y0 - 1.6 * u, 82 * u, bh, 1.2 * u); g.fill();
-      g.fillStyle = `rgba(255,90,54,${a})`;
-      g.fillRect(12 * u, y0 - 1.6 * u, 1.1 * u, bh);
+      // fluorescent highlighter swipe across the question, drawn as it is "read"
+      const hc = HL[j % HL.length];
+      g.save();
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = hc;
+      g.globalAlpha = 0.85;
+      const w = 78 * u * a;
+      g.beginPath();
+      g.moveTo(14 * u, y0 + 4.6 * u);
+      g.quadraticCurveTo(14 * u + w / 2, y0 + 3.9 * u, 14 * u + w, y0 + 4.8 * u);
+      g.lineTo(14 * u + w - 0.6 * u, y0 + 10.6 * u);
+      g.quadraticCurveTo(14 * u + w / 2, y0 + 11.2 * u, 14.4 * u, y0 + 10.4 * u);
+      g.closePath();
+      g.fill();
+      g.restore();
     }
     g.fillStyle = "#1c1a16"; g.font = `700 ${3.5 * u}px ${SANS}`; g.textAlign = "left";
     g.fillText(b.label, 15.5 * u, y0 + 3 * u);
@@ -164,21 +177,23 @@ export interface ChipState { text: string; sub?: string; accent?: string; big?: 
 export function drawChip(g: CanvasRenderingContext2D, W: number, H: number, s: ChipState) {
   g.clearRect(0, 0, W, H);
   const r = H / 2;
-  rr(g, 2, 2, W - 4, H - 4, r);
-  g.fillStyle = "rgba(14,16,19,0.86)"; g.fill();
-  g.strokeStyle = (s.accent ?? "#ffffff") + (s.accent ? "" : "30"); g.lineWidth = Math.max(2, H * 0.035); g.stroke();
+  // sticker: ink offset shadow, candy fill, thick ink outline
+  const lw = Math.max(3, H * 0.05), off = H * 0.07;
+  rr(g, lw + off, lw + off, W - 2 * lw - off, H - 2 * lw - off, r - lw); g.fillStyle = INK; g.fill();
+  rr(g, lw, lw, W - 2 * lw - off, H - 2 * lw - off, r - lw); g.fillStyle = s.accent ?? "#ffffff"; g.fill();
+  g.strokeStyle = INK; g.lineWidth = lw; g.stroke();
   g.textBaseline = "middle"; g.textAlign = "left";
   const pad = H * 0.42;
   if (s.big) {
-    g.fillStyle = "#fff"; g.font = `800 ${H * 0.5}px ${SANS}`;
-    g.fillText(s.big, pad, H * 0.5);
+    g.fillStyle = INK; g.font = `800 ${H * 0.46}px ${SANS}`;
+    g.fillText(s.big, pad, H * 0.47);
     const bw = g.measureText(s.big).width;
-    g.font = `600 ${H * 0.25}px ${SANS}`; g.fillStyle = "#c9ccd1";
-    g.fillText(s.text, pad + bw + H * 0.22, H * 0.4);
-    if (s.sub) { g.fillStyle = s.accent ?? "#c9ccd1"; g.font = `700 ${H * 0.2}px ${MONO}`; g.fillText(s.sub, pad + bw + H * 0.22, H * 0.66); }
+    g.font = `700 ${H * 0.24}px ${SANS}`;
+    g.fillText(s.text, pad + bw + H * 0.2, H * 0.36);
+    if (s.sub) { g.globalAlpha = 0.75; g.font = `700 ${H * 0.18}px ${MONO}`; g.fillText(s.sub, pad + bw + H * 0.2, H * 0.62); g.globalAlpha = 1; }
   } else {
-    g.fillStyle = "#fff"; g.font = `700 ${H * 0.36}px ${SANS}`;
-    g.fillText(s.text, pad, s.sub ? H * 0.38 : H * 0.5);
-    if (s.sub) { g.fillStyle = s.accent ?? "#c9ccd1"; g.font = `700 ${H * 0.2}px ${MONO}`; g.fillText(s.sub, pad, H * 0.7); }
+    g.fillStyle = INK; g.font = `800 ${H * 0.34}px ${SANS}`;
+    g.fillText(s.text, pad, s.sub ? H * 0.36 : H * 0.47);
+    if (s.sub) { g.globalAlpha = 0.75; g.font = `700 ${H * 0.18}px ${MONO}`; g.fillText(s.sub, pad, H * 0.66); g.globalAlpha = 1; }
   }
 }

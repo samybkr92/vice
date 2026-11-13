@@ -1,5 +1,6 @@
 "use client";
 
+import { KuboSay, scoreLine } from "@/components/shared/Kubo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -87,6 +88,7 @@ export function Practice({ guideId, sectionKey, title, problems, durationMin, ti
           {phase === "running" && <button type="button" className="btn btn-primary" onClick={() => setPhase("marking")}>Finish and mark my work</button>}
           {phase === "marking" && <div style={{ textAlign: "right" }}><span className="label muted">Your marks</span><div className="timer">{Object.values(marks).reduce((s, v) => s + v, 0)} / {max}</div></div>}
           {phase === "done" && result && <div style={{ textAlign: "right" }}><span className="label muted">Score saved</span><div className="timer">{result.score} / {result.maxScore}</div></div>}
+          {phase === "done" && result && (() => { const k = scoreLine(result.score, result.maxScore); return <div className="practice-kubo"><KuboSay mood={k.mood} size={84}>{k.text}</KuboSay></div>; })()}
         </div>
       )}
       {phase === "running" && timed && remaining <= 0 && <p className="note note-warn" role="alert">Time is up. Finish your sentence, then choose “Finish and mark my work”.</p>}

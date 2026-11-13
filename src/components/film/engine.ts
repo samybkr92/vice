@@ -40,6 +40,10 @@ export interface FilmCtx {
   tall: boolean;
   /** 0..1: how far the camera is pulled back for portrait screens (for scale-sensitive effects) */
   focus: THREE.Vector3;
+  /** Values the scene publishes for the HTML layer each frame (e.g. a mascot's screen position). */
+  hud: Record<string, number>;
+  W: number;
+  H: number;
 }
 export interface FilmOptions<T> {
   keys: CameraKey[];
@@ -51,7 +55,13 @@ export interface FilmOptions<T> {
   fonts?: string[];
   onProgress?: (k: number) => void;
   background?: string;
-  bloom?: { strength: number; radius: number; threshold: number };
+  bloom?: { strength: number; radius: number; threshold: number } | null;
+  /** "flat": no tone mapping (illustration look); default filmic. */
+  look?: "filmic" | "flat";
+  /** false: no procedural sky dome (the scene brings its own room). */
+  sky?: boolean;
+  shadows?: boolean;
+  exposure?: number;
 }
 export interface Film {
   state: FilmState;
@@ -62,20 +72,22 @@ export interface Film {
   setVisible(v: boolean): void;
   renderOnce(): void;
   dispose(): void;
+  hud: Record<string, number>;
   cleanup?: () => void;
 }
 
 export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>): Promise<Film> {
   const { keys, build, update, light = false, rtl = false, reduced = false, fonts = [], onProgress = () => {}, background = "#07080a" } = o;
-  const bloomOpts = o.bloom ?? { strength: 0.5, radius: 0.55, threshold: 0.9 };
+  const bloomOpts = o.bloom === null ? null : (o.bloom ?? { strength: 0.5, radius: 0.55, threshold: 0.9 });
   await Promise.all(fonts.map((f) => document.fonts.load(f).catch(() => {})));
   onProgress(0.25);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.setClearColor(background, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = o.look === "flat" ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = o.exposure ?? 1.0;
+  if (o.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(background, 12, 38);
@@ -84,20 +96,21 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.add(new THREE.HemisphereLight("#d9d4ca", "#08090b", 0.5));
-  const key = new THREE.DirectionalLight("#fff4e6", 1.35);
+  const flat = o.look === "flat";
+  scene.add(new THREE.HemisphereLight(flat ? "#ffffff" : "#d9d4ca", flat ? "#ffd9b8" : "#08090b", flat ? 1.6 : 0.5));
+  const key = new THREE.DirectionalLight("#fff4e6", flat ? 1.6 : 1.35);
   key.position.set(-4, 9, 6);
   scene.add(key);
-  const rim = new THREE.DirectionalLight("#ff6a45", 1.1);
+  const rim = new THREE.DirectionalLight(flat ? "#b9a6ff" : "#ff6a45", flat ? 0.6 : 1.1);
   rim.position.set(5, 3, -6);
   scene.add(rim);
 
-  const sky = createSky({ light });
-  scene.add(sky.mesh);
+  const sky = o.sky === false ? null : createSky({ light, playful: o.look === "flat" });
+  if (sky) scene.add(sky.mesh);
 
   const state: FilmState = { p: 0, pt: 0, mx: 0, my: 0 };
   const focus = new THREE.Vector3();
-  const ctx: FilmCtx = { scene, overlay, camera, renderer, envTex, light, rtl, reduced, state, p: 0, dt: 0, time: 0, idle: 1, tall: false, focus };
+  const ctx: FilmCtx = { scene, overlay, camera, renderer, envTex, light, rtl, reduced, state, p: 0, dt: 0, time: 0, idle: 1, tall: false, focus, hud: {}, W: 1, H: 1 };
   const objs = await build(ctx);
   onProgress(0.8);
 
@@ -105,8 +118,8 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloomOpts.strength, bloomOpts.radius, bloomOpts.threshold);
-  composer.addPass(bloom);
+  const bloom = bloomOpts ? new UnrealBloomPass(new THREE.Vector2(1, 1), bloomOpts.strength, bloomOpts.radius, bloomOpts.threshold) : null;
+  if (bloom) composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   const posCurve = new THREE.CatmullRomCurve3(keys.map((k) => V(k[1])), false, "centripetal");
@@ -124,6 +137,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
     return mix(keys[i][3], keys[i + 1][3], t);
   }
 
+  const sm = { x: 0, y: 0 };
   let W = 1, H = 1, tall = false, raf = 0, running = false, visible = true, last = performance.now(), time = 0;
   let maxDpr = light ? 2.5 : 2;
   let fpsT = 0, fpsN = 0;
@@ -137,7 +151,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
     composer.setPixelRatio(dpr);
     composer.setSize(W, H);
     const b = light ? 0.35 : 0.5;
-    bloom.resolution.set(W * dpr * b, H * dpr * b);
+    bloom?.resolution.set(W * dpr * b, H * dpr * b);
     camera.aspect = W / H;
     camera.fov = tall ? 46 : 34;
     camera.updateProjectionMatrix();
@@ -147,7 +161,10 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
     time += dt;
     state.p += (state.pt - state.p) * (reduced ? 1 : 1 - Math.exp(-dt * 6)); // inertia
     const p = state.p;
-    ctx.p = p; ctx.dt = dt; ctx.time = time; ctx.tall = tall;
+    ctx.p = p; ctx.dt = dt; ctx.time = time; ctx.tall = tall; ctx.W = W; ctx.H = H;
+    // smoothed pointer for a gentle, always-on parallax
+    sm.x += (state.mx - sm.x) * (1 - Math.exp(-dt * 3));
+    sm.y += (state.my - sm.y) * (1 - Math.exp(-dt * 3));
     ctx.idle = 1 - sstep(p, 0.02, 0.1);
 
     let offX = camAt(p) * (rtl ? -1 : 1);
@@ -158,13 +175,13 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
       offX = 0;
     }
     focus.copy(tgt);
-    camera.position.set(pos.x + state.mx * 0.18 * ctx.idle, pos.y - state.my * 0.12 * ctx.idle, pos.z);
+    camera.position.set(pos.x + sm.x * (0.16 + 0.14 * ctx.idle), pos.y - sm.y * (0.1 + 0.08 * ctx.idle), pos.z);
     camera.lookAt(tgt);
     if (tall) camera.setViewOffset(W, H, 0, H * 0.13, W, H);
     else if (offX) camera.setViewOffset(W, H, offX * W, 0, W, H);
     else camera.clearViewOffset();
 
-    sky.follow(camera, tgt, time);
+    sky?.follow(camera, tgt, time);
     update(ctx, objs);
   }
 
@@ -195,6 +212,9 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   const onPointer = (e: PointerEvent) => { state.mx = (e.clientX / window.innerWidth) * 2 - 1; state.my = (e.clientY / window.innerHeight) * 2 - 1; };
   window.addEventListener("pointermove", onPointer, { passive: true });
+  // phones: tilt drives the same parallax (Android; iOS needs a permission prompt we do not show)
+  const onTilt = (e: DeviceOrientationEvent) => { if (e.gamma == null || e.beta == null) return; state.mx = clamp(e.gamma / 25, -1, 1); state.my = clamp((e.beta - 45) / 25, -1, 1); };
+  window.addEventListener("deviceorientation", onTilt, { passive: true });
 
   resize();
   frameUpdate(0);
@@ -202,12 +222,13 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   onProgress(1);
 
   return {
-    state, camera, start, stop, resize,
+    state, camera, start, stop, resize, hud: ctx.hud,
     setVisible(v) { visible = v; if (v) start(); else stop(); },
     renderOnce() { frameUpdate(0); render(); },
     dispose() {
       stop();
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("deviceorientation", onTilt);
       [scene, overlay].forEach((sc) => sc.traverse((obj) => {
         const m = obj as THREE.Mesh;
         m.geometry?.dispose();

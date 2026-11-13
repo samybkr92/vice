@@ -48,9 +48,9 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
   }, [enabled]);
 
   const film = useScrollFilm({ windows: WINDOWS, load, getLenis, enabled });
-  const { canvasRef, trackRef, barRef, progress, failed, active, pNow, jumpTo, scrollToP } = film;
+  const { canvasRef, trackRef, barRef, filmRef, progress, failed, active, pNow, jumpTo, scrollToP } = film;
 
-  const holds = useMemo(() => ({ evidence: 4200, practice: 3600, start: 0 }), []);
+  const holds = useMemo(() => ({ board: 4200, city: 4200, book: 3600, practice: 3600, start: 0 }), []);
   const player = useFilmAutoplay({ windows: WINDOWS, pNow, jumpTo, holds });
 
   useEffect(() => {
@@ -76,6 +76,25 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
   };
   const current = CHAPTERS.find((c) => c.id === active);
 
+  // Kubo's speech bubble follows the 3D owl's head (the scene publishes its screen position each frame)
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let raf = 0;
+    const loop = () => {
+      const hud = filmRef.current?.hud;
+      const el = bubbleRef.current;
+      if (el && hud) {
+        const vis = (hud.kv ?? 0) > 0 && el.dataset.on === "1";
+        el.style.transform = `translate3d(${Math.round(hud.kx ?? 0)}px, ${Math.round(hud.ky ?? 0)}px, 0)`;
+        el.classList.toggle("is-on", vis);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [enabled, filmRef]);
+
   if (!enabled) return null;
   return (
     <div className="film-root">
@@ -90,6 +109,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
               <article key={ch.id} className={`film-ch ch-${ch.id}${on ? " is-in" : ""}`} aria-labelledby={`fc-${ch.id}`}>
                 <p className="film-kicker rise" style={{ "--d": "0ms" } as React.CSSProperties}><b>{ch.n}</b> {ch.rail}</p>
                 <SplitText as={ch.id === "hero" ? "h1" : "h2"} lines={ch.title} active={on} delay={ch.id === "hero" ? 250 : 0} />
+                {ch.note && <p className="film-note rise" style={{ "--d": "650ms" } as React.CSSProperties} aria-hidden="true"><svg viewBox="0 0 60 30" width="46" height="23"><path d="M4 22 C 18 4, 36 4, 52 14 M44 6 L53 14 L42 19" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>{ch.note}</p>}
                 <p className="film-text rise" style={{ "--d": "380ms" } as React.CSSProperties} id={`fc-${ch.id}`}>{ch.text}</p>
                 {ch.fine && <p className="film-fine rise" style={{ "--d": "460ms" } as React.CSSProperties}>{ch.fine}</p>}
                 {(ch.id === "hero" || ch.id === "start") && (
@@ -109,6 +129,9 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
               </button>
             ))}
           </nav>
+          <div ref={bubbleRef} className="kubo-bubble" data-on={ready && current ? "1" : "0"} aria-hidden="true">
+            <span key={current?.id ?? "none"}>{current?.kubo}</span>
+          </div>
           <FilmPlayer player={player} chapterLabel={current ? `${current.n} · ${current.rail}` : "Study Grid"} barRef={playerBarRef} />
           <div className="film-progress" aria-hidden="true"><i ref={barRef as React.RefObject<HTMLElement>} /></div>
         </div>
