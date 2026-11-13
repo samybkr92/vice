@@ -101,7 +101,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
       {!ready && <Preloader progress={progress} onDone={() => setReady(true)} />}
       <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
       <div className="film-shade" aria-hidden="true" />
-      <section ref={trackRef} className="film-track" aria-label="How Study Grid works">
+      <section ref={trackRef} className="film-track" aria-label="How Vice works">
         <div className="film-stage">
           {CHAPTERS.map((ch) => {
             const on = ch.id === "hero" ? ready && (active === "hero") : active === ch.id;
@@ -132,7 +132,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
           <div ref={bubbleRef} className="kubo-bubble" data-on={ready && current ? "1" : "0"} aria-hidden="true">
             <span key={current?.id ?? "none"}>{current?.kubo}</span>
           </div>
-          <FilmPlayer player={player} chapterLabel={current ? `${current.n} · ${current.rail}` : "Study Grid"} barRef={playerBarRef} />
+          <FilmPlayer player={player} chapterLabel={current ? `${current.n} · ${current.rail}` : "Vice"} barRef={playerBarRef} />
           <div className="film-progress" aria-hidden="true"><i ref={barRef as React.RefObject<HTMLElement>} /></div>
         </div>
       </section>

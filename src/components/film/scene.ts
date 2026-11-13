@@ -1,5 +1,5 @@
 /**
- * The Study Grid film, scrapbook edition. One continuous room at night:
+ * The Vice film, scrapbook edition. One continuous room at night:
  *   desk at 2:47 AM → papers whirl up → pinned on a detective board with red strings →
  *   topics rise as a paper city on the desk → pages fly into a scrapbook book →
  *   a mock exam under the lamp → sunrise.
@@ -192,7 +192,7 @@ function build(ctx: FilmCtx, A: Assets) {
   books.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { const mm = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.MeshStandardMaterial[]; mm.forEach((q) => { q.color.multiplyScalar(0.62); q.emissiveIntensity = 0; }); } }); books.position.set(-1.25, 0, -0.65); books.rotation.y = rad(12); books.scale.setScalar(0.95); scene.add(books);
 
   /* phone on the desk */
-  const phoneState = { time: "02:47", date: "Thursday · exam day", notes: [{ app: "CALENDAR", text: "Algorithmique exam · 09:00 · in 6 h 13 min" }, { app: "STUDY GRID", text: "142 questions read. Your guide is ready." }] };
+  const phoneState = { time: "02:47", date: "Thursday · exam day", notes: [{ app: "CALENDAR", text: "Algorithmique exam · 09:00 · in 6 h 13 min" }, { app: "VICE", text: "142 questions read. Your guide is ready." }] };
   const phoneSurf = surface(400, 820, renderer, drawPhone, 4);
   phoneSurf.set(phoneState, true);
   const phone = new THREE.Group();
@@ -507,7 +507,7 @@ function update(ctx: FilmCtx, o: Objs) {
   o.marksSurf.set({ n: Math.round(mk * 3 * 4) / 4, score: "17/20 (self-marked)", a: sstep(p, 0.85, 0.88) });
 
   /* phone flips to morning */
-  if (sunrise > 0.5) o.phoneSurf.set({ ...o.phoneState, time: "06:58", notes: [{ app: "ALARM", text: "Exam in 2 h. You slept. Legend." }, { app: "STUDY GRID", text: "Plan done: graphs, sorts, trees, 1 mock." }] });
+  if (sunrise > 0.5) o.phoneSurf.set({ ...o.phoneState, time: "06:58", notes: [{ app: "ALARM", text: "Exam in 2 h. You slept. Legend." }, { app: "VICE", text: "Plan done: graphs, sorts, trees, 1 mock." }] });
   else o.phoneSurf.set(o.phoneState);
 
   /* Kubo choreography */

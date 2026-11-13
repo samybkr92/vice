@@ -153,7 +153,7 @@ export function drawCover(g: CanvasRenderingContext2D, W: number, H: number, s: 
     g.fillRect((9 + (i % 3) * 3.2) * u, (9 + Math.floor(i / 3) * 3.2) * u, 2.4 * u, 2.4 * u);
   }
   g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `700 ${2.7 * u}px ${MONO}`; g.textAlign = "left"; g.textBaseline = "alphabetic";
-  g.fillText("STUDY GRID · STUDY GUIDE", 21.5 * u, 14.2 * u);
+  g.fillText("VICE · STUDY GUIDE", 21.5 * u, 14.2 * u);
   g.fillStyle = "#fff"; g.font = `400 ${14.5 * u}px ${SERIF}`;
   g.fillText(s.title, 9 * u, 58 * u, 84 * u);
   g.font = `500 ${3.6 * u}px ${SANS}`; g.fillStyle = "rgba(255,255,255,0.88)";

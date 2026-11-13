@@ -9,7 +9,7 @@ export function Fallback({ signedIn }: { signedIn: boolean }) {
     <div className="film-fallback-wrap">
       <section className="fb-hero" aria-labelledby="fb-h1">
         <div className="fb-in">
-          <p className="eyebrow-light">Study Grid</p>
+          <p className="eyebrow-light">Vice</p>
           <h1 id="fb-h1"><Rich text={hero.title[0]} /> <span className="fb-l2"><Rich text={hero.title[1]} /></span></h1>
           <p className="fb-lede">{hero.text}</p>
           <div className="film-cta" style={{ opacity: 1 }}>
@@ -18,7 +18,7 @@ export function Fallback({ signedIn }: { signedIn: boolean }) {
           </div>
         </div>
       </section>
-      <section className="fb-story" aria-label="How Study Grid works">
+      <section className="fb-story" aria-label="How Vice works">
         <ol className="fb-steps" style={{ listStyle: "none", padding: 0 }}>
           {steps.filter((s) => s.id !== "start").map((s) => (
             <li key={s.id} className="fb-step">

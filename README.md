@@ -1,4 +1,4 @@
-# Study Grid
+# Vice
 
 Turns a student's own course files (lectures, TDs, TPs, interros, past exams, corrections) into an evidence-based study book and practice system. It reads **every** question of every supplied paper before writing anything, shows what is examined, and builds per-chapter teaching, drill banks, real papers with solutions, generated mock papers, tips and a study plan. Semester mode builds one book per module plus a master book.
 

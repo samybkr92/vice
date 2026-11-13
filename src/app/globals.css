@@ -1,4 +1,4 @@
-/* Study Grid — app and marketing styles. Guide typography lives in src/lib/guide-css.ts. */
+/* Vice — app and marketing styles. Guide typography lives in src/lib/guide-css.ts. */
 :root {
   --paper: #f7f4ee; --surface: #fffdf8; --ink: #14171c; --muted: #5a5f69; --line: #d9d4c8; --line-strong: #b9b3a4;
   --accent: #c8391f; --accent-ink: #ffffff; --blue: #1f4fbf; --ok: #1b6e45; --bad: #a4271a; --warn: #8a5a00;

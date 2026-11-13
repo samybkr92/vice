@@ -21,7 +21,7 @@ export default async function Account() {
           <div className="card">
             <h3>Storage</h3>
             <p className="small">Using {(used / 1048576).toFixed(1)} MB of {Math.round(config.userQuotaBytes / 1048576)} MB.</p>
-            <p className="small muted">Billing is not implemented in this version of Study Grid. There is no payment flow and no plan to buy.</p>
+            <p className="small muted">Billing is not implemented in this version of Vice. There is no payment flow and no plan to buy.</p>
           </div>
           <div className="card">
             <h3>Ownership, retention and export</h3>

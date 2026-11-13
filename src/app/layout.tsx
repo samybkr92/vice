@@ -19,8 +19,8 @@ const ui = Space_Grotesk({ subsets: ["latin", "latin-ext"], weight: ["500", "600
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--f-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Study Grid — a study book built from your own course files", template: "%s · Study Grid" },
-  description: "Upload your lectures, TDs and past papers. Study Grid reads every question, shows what is actually examined, and builds a complete study book with practice.",
+  title: { default: "Vice — a study book built from your own course files", template: "%s · Vice" },
+  description: "Upload your lectures, TDs and past papers. Vice reads every question, shows what is actually examined, and builds a complete study book with practice.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

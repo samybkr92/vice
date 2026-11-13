@@ -1,4 +1,4 @@
-/* Study Grid — dark highlighter scrapbook design system (see docs/design-brief.md).
+/* Vice — dark highlighter scrapbook design system (see docs/design-brief.md).
    Loaded after globals.css. Type: Anton posters, cut-out letters, Permanent Marker notes, Courier Prime body,
    Space Grotesk for controls. Surfaces: night desk, paper scraps, tape, sticky notes, highlighter swipes. */
 
@@ -209,3 +209,10 @@ h1 .hl, h2 .hl { line-height: 1.12; }
 .empty .kubo-say { justify-content: center; margin-bottom: 1rem; }
 .job-done { display: inline-flex; align-items: center; gap: 0.6rem; font: 400 1.1rem var(--marker); color: var(--ok); }
 .practice-kubo { flex-basis: 100%; display: flex; justify-content: flex-end; margin-top: 0.6rem; }
+
+/* Vice wordmark */
+.brand { display: inline-flex; align-items: center; text-decoration: none; line-height: 0; }
+.brand-logo { display: block; height: 34px; width: auto; transition: transform 0.25s var(--pop); }
+.brand:hover .brand-logo { transform: rotate(-2deg) scale(1.04); }
+.side-brand .brand-logo { height: 38px; }
+.mf .brand-logo { height: 48px; }

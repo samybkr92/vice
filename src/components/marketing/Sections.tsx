@@ -180,7 +180,7 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
         <div><h4>Trust</h4><ul><li><a href="#trust">Your files</a></li><li><a href="#faq">FAQ</a></li></ul></div>
         <div><h4>Account</h4><ul>{signedIn ? <li><Link href="/app">Workspace</Link></li> : <><li><Link href="/login">Sign in</Link></li><li><Link href="/signup">Create account</Link></li></>}</ul></div>
       </div>
-      <p className="mf-note">Study Grid is a study aid and cannot promise a mark. Billing is not implemented.</p>
+      <p className="mf-note">Vice is a study aid and cannot promise a mark. Billing is not implemented.</p>
     </footer>
   );
 }

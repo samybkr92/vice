@@ -1,4 +1,4 @@
-/* Study Grid marketing: always dark. The film layers, the sections after it, and the static fallback. */
+/* Vice marketing: always dark. The film layers, the sections after it, and the static fallback. */
 .mk {
   --paper: #07080a; --surface: #0f1114; --soft: #171a1f; --ink: #eef0ea; --muted: #9ea4a0; --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.22);
   --accent: #ff6a45; --accent-ink: #1a0905; --blue: #8fb4ff; --ok: #6fcf97; --bad: #ff8f7d; --warn: #e6b450; --grid: rgba(255, 255, 255, 0.05);
@@ -352,3 +352,7 @@ html[data-motion="off"] .marquee-track { animation: none; }
 .sec-head h2 .hl::before, .h-xl .hl::before { top: 0.14em; bottom: 0; }
 .sec-head h2 .cut-l, .h-xl .cut-l { font-size: 0.9em; }
 .film-text { margin-top: 26px; font-size: clamp(16px, 1.18vw, 18px); color: #e4ddcf; }
+.pl-logo { display: block; width: min(260px, 60vw); height: auto; animation: pl-wobble 1.6s ease-in-out infinite; }
+.pl-name { font: 400 1.05rem var(--marker); text-transform: none; color: #cfc8d8; }
+@keyframes pl-wobble { 50% { transform: rotate(-2deg) scale(1.03); } }
+.mh .brand-logo { height: 36px; }

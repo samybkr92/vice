@@ -5,11 +5,11 @@ import { Cut } from "@/components/shared/Rich";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth">
-      <aside className="auth-panel" aria-label="About Study Grid">
+      <aside className="auth-panel" aria-label="About Vice">
         <div className="auth-brand"><Brand /></div>
         <div className="auth-papers">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="auth-kubo kubo-bob" src="/kubo/wave.webp" alt="Kubo, the Study Grid owl, waving" width={300} height={300} />
+          <img className="auth-kubo kubo-bob" src="/kubo/wave.webp" alt="Kubo, the Vice owl, waving" width={300} height={300} />
         </div>
         <div className="auth-copy">
           <p className="auth-quote">Your exam is already in your <Cut text="past papers" seed={4} /></p>

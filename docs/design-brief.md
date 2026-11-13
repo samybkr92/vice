@@ -1,4 +1,4 @@
-# Study Grid — design brief (agreed with the owner, Nov 2026)
+# Vice — design brief (agreed with the owner, Nov 2026)
 
 ## Direction
 - **Style:** collage / scrapbook. Paper scraps, tape, torn edges, sticky notes, polaroids, pins, red string, highlighter strokes, stamps.

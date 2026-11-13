@@ -153,7 +153,7 @@ function finishProblem(gp: GenProblemT, id: string, g: Gen, inspiredFallback?: s
   };
 }
 
-const NO_MODEL = "No model provider is configured on this Study Grid instance, so this part could not be written. What you see below comes straight from your files.";
+const NO_MODEL = "No model provider is configured on this Vice instance, so this part could not be written. What you see below comes straight from your files.";
 const errText = (e: unknown) => (e instanceof Error ? e.message : "unexpected error");
 
 // ---- section builders -----------------------------------------------------------------------
@@ -332,7 +332,7 @@ async function sourcePaperSection(g: Gen, kind: "td" | "interro-real" | "exam-re
     blocks.push(h(3, "Supplied correction (as extracted)"));
     for (const page of correctionFile.pages.slice(0, 30)) blocks.push({ t: "quote", text: lit(page.text.slice(0, 5000)), ref: `${correctionFile.ref}:p${page.pageNo}` });
   }
-  if (kind === "tp") blocks.push({ t: "callout", kind: "note", title: "About program output", text: "No code from this TP was executed by Study Grid, so no run output is shown. Run it yourself to confirm behaviour." });
+  if (kind === "tp") blocks.push({ t: "callout", kind: "note", title: "About program output", text: "No code from this TP was executed by Vice, so no run output is shown. Run it yourself to confirm behaviour." });
   const total = questions.every((q) => q.marks != null) && questions.length ? questions.reduce((s, q) => s + q.marks!, 0) : null;
   return { status, notice, content: { blocks, paper: kind === "td" || kind === "tp" ? undefined : { durationMin: meta.durationMin, totalMarks: total } } };
 }
@@ -568,7 +568,7 @@ export function verifyGuide(a: AnalysisResult, prefs: Prefs, plan: PlanStep[], s
   if (generated.length)
     add("calculations", "Numeric results re-computed", bad.length ? "fail" : checked.length ? (checked.length < generated.length ? "unchecked" : "pass") : "unchecked",
       `${checked.length - bad.length} of ${generated.length} generated problems had arithmetic re-computed successfully; ${bad.length} mismatch(es)${bad.length ? ": " + bad.slice(0, 5).map((x) => x.pr.label).join(", ") : ""}. Proofs, derivations and code are not machine-checked.`);
-  add("code", "Code in solutions was executed", "unchecked", "Study Grid does not execute generated or source code. Treat code as unrun.");
+  add("code", "Code in solutions was executed", "unchecked", "Vice does not execute generated or source code. Treat code as unrun.");
 
   // Structure: anchors, placeholders, diagrams, citations, RTL.
   const ids = new Set<string>();
