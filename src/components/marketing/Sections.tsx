@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/shared/Brand";
+import { Rich } from "@/components/shared/Rich";
 import { AI_CATALOG } from "@/lib/ai-catalog";
 import { guideCss, themeCss } from "@/lib/guide-css";
 import { DEFAULT_PREFS, applyPrefsPatch } from "@/lib/prefs";
@@ -61,7 +62,7 @@ export function Features() {
   return (
     <section className="sec" id="features" aria-labelledby="feat-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">What you get</p><h2 id="feat-h">Everything a study book needs, <em>from your own course.</em></h2><p>Built around how exams actually work: what is tested, how often, and how it is asked.</p></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">what you get (a lot)</p><h2 id="feat-h"><Rich text="Everything a study book needs, *from your own [course].*" /></h2><p>Built around how exams actually work: what is tested, how often, and how it is asked.</p></div>
         <div className="bento">
           {BENTO.map(([k, cls, t, p]) => (
             <article key={k} className={`bcell spot reveal ${cls}`}>
@@ -76,14 +77,14 @@ export function Features() {
 }
 
 export function Inside() {
-  const prefs = applyPrefsPatch(DEFAULT_PREFS, { visual: { theme: "dark" } });
+  const prefs = applyPrefsPatch(DEFAULT_PREFS, { visual: { theme: "light" } });
   const sample = renderSection(previewSection(prefs), { prefs, sources: { F1: { label: "F1 · sample-course.pdf" } } });
   return (
     <section className="sec sec-alt" id="inside" aria-labelledby="in-h">
       <div className="sec-in inside">
         <div className="reveal">
           <p className="eyebrow-light">Inside a guide</p>
-          <h2 id="in-h" className="h-xl">A book you can <em>study from alone.</em></h2>
+          <h2 id="in-h" className="h-xl"><Rich text="A book you can *study from [alone].*" seed={3} /></h2>
           <ul>
             <li>Notation defined before it is used; formulas come with where they come from.</li>
             <li>Diagrams carry a text description; answers stay folded until you want them.</li>
@@ -95,7 +96,7 @@ export function Inside() {
         </div>
         <div className="reveal">
           <style>{themeCss(prefs, ".mk-guide") + guideCss}</style>
-          <div className="inside-frame" style={{ background: "#0f1114" }}>
+          <div className="inside-frame" style={{ background: "#fff" }}>
             <div className="inside-bar" aria-hidden="true"><i /><i /><i /></div>
             <div className="guide mk-guide" style={{ background: "var(--g-bg)" }} tabIndex={0} role="region" aria-label="Sample guide excerpt" dangerouslySetInnerHTML={{ __html: sample.html }} />
           </div>
@@ -111,7 +112,7 @@ export function Pricing() {
   return (
     <section className="sec" id="pricing" aria-labelledby="pr-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Pricing and usage, plainly</p><h2 id="pr-h">What costs money, <em>and what does not.</em></h2><p>No payment flow exists yet, and nothing here is called free unless it is.</p></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">Pricing and usage, plainly</p><h2 id="pr-h"><Rich text="What costs money, *and what [doesn't].*" seed={5} /></h2><p>No payment flow exists yet, and nothing here is called free unless it is.</p></div>
         <div className="price">
           <article className="mcard reveal"><h3>Always available</h3><p>Upload, inventory, duplicate detection, the coverage table and the full evidence analysis run on rules, not on a paid model. So does the dated study plan.</p></article>
           <article className="mcard reveal"><h3>Needs a model</h3><p>Chapters, solutions, drills and mock papers are written by a language model. That has a real cost per guide, shown as a token estimate before you start.</p></article>
@@ -131,7 +132,7 @@ export function Trust() {
   return (
     <section className="sec sec-alt" id="trust" aria-labelledby="tr-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Trust</p><h2 id="tr-h">Your files are <em>yours.</em></h2></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">Trust</p><h2 id="tr-h"><Rich text="Your files are *[yours].*" seed={2} /></h2></div>
         <ul className="trust reveal">
           <li>Uploads are stored privately, per account, and served only to you.</li>
           <li>Originals are kept unmodified until you delete them; deletion removes them from storage immediately.</li>
@@ -149,7 +150,7 @@ export function Faq() {
   return (
     <section className="sec" id="faq" aria-labelledby="fq-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Questions</p><h2 id="fq-h">Straight <em>answers.</em></h2></div>
+        <div className="sec-head reveal"><p className="eyebrow-light">questions you were about to ask</p><h2 id="fq-h"><Rich text="Straight *[answers].*" seed={6} /></h2></div>
         <div className="faq reveal">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </div>
     </section>
@@ -160,7 +161,7 @@ export function FinalCta({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="sec sec-alt final" aria-labelledby="fc-h">
       <div className="sec-in">
-        <div className="sec-head reveal" style={{ marginInline: "auto" }}><h2 id="fc-h">Start with the module <em>that worries you most.</em></h2><p>Creating an account is free. Written content depends on the model you connect.</p></div>
+        <div className="sec-head reveal" style={{ marginInline: "auto" }}><h2 id="fc-h"><Rich text="Start with the module *that [scares] you most.*" seed={8} /></h2><p>Creating an account is free. Written content depends on the model you connect.</p></div>
         <div className="film-cta reveal">
           <Link className="btn btn-accent btn-lg" href={signedIn ? "/app" : "/signup"}>{signedIn ? "Open your workspace" : "Create a free account"}</Link>
           <Link className="btn btn-ghost-light btn-lg" href="/sample">Read a sample guide</Link>

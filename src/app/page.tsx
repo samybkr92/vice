@@ -11,7 +11,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const signedIn = !!(await currentUser());
   const deleted = !!(await searchParams).deleted;
   return (
-    <div className="mk" data-theme="dark">
+    <div className="mk">
       <HeadScript />
       <Header signedIn={signedIn} />
       <main id="main">
