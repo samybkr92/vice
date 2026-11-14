@@ -74,23 +74,32 @@ const _e = new THREE.Euler();
 function setPose(o: THREE.Object3D, p: Pose) { o.position.set(p.x, p.y, p.z); _e.set(p.rx, p.ry, p.rz, "YXZ"); o.quaternion.setFromEuler(_e); o.scale.setScalar(Math.max(0.0001, p.s)); }
 
 /* ------------------------------------------------------------------ assets */
-type Assets = { kubo: THREE.Object3D; props: THREE.Object3D; cork: THREE.Texture; wood: THREE.Texture; kraft: THREE.Texture; logo: HTMLImageElement | null };
+type Assets = { kubo: THREE.Object3D; props: THREE.Object3D; wood: THREE.Texture; kraft: THREE.Texture; logo: HTMLImageElement | null };
 async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
   const loader = new GLTFLoader();
   const tl = new THREE.TextureLoader();
   let done = 0;
-  const tick = <T,>(x: T) => { done += 1; onProgress(done / 5); return x; };
+  const tick = <T,>(x: T) => { done += 1; onProgress(done / 4); return x; };
   const tex = (url: string) => tl.loadAsync(url).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return tick(t); });
-  const [kubo, props, cork, wood, kraft] = await Promise.all([
+  const [kubo, props, wood, kraft] = await Promise.all([
     loader.loadAsync("/film/kubo.glb").then((g) => tick(g.scene)),
     loader.loadAsync("/film/props.glb").then((g) => tick(g.scene)),
-    tex("/film/cork.jpg"), tex("/film/wood.jpg"), tex("/film/kraft.jpg"),
+    tex("/film/wood.jpg"), tex("/film/kraft.jpg"),
   ]);
   const logo = await new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "/brand/vice-logo.svg"; });
-  return { kubo, props, cork, wood, kraft, logo };
+  return { kubo, props, wood, kraft, logo };
 }
 
 /* ------------------------------------------------------------------ build */
+/** A dark charcoal felt pinboard (drawn, no image download). */
+function feltTexture(renderer: THREE.WebGLRenderer) {
+  const [c, g] = makeCanvas(1024, 576);
+  g.fillStyle = "#24212c"; g.fillRect(0, 0, 1024, 576);
+  const r = rng(77);
+  for (let i = 0; i < 26000; i++) { const v = r(); g.fillStyle = v > 0.5 ? `rgba(255,255,255,${0.025 * r()})` : `rgba(0,0,0,${0.08 * r()})`; g.fillRect(r() * 1024, r() * 576, 1 + r() * 3, 1); }
+  return toTexture(c, renderer);
+}
+
 function paperMesh(map: THREE.Texture, w: number, h: number, back = "#efe8d8") {
   const side = new THREE.MeshStandardMaterial({ color: back, roughness: 0.9 });
   const front = new THREE.MeshStandardMaterial({ map, roughness: 0.82 });
@@ -218,9 +227,8 @@ function build(ctx: FilmCtx, A: Assets) {
   });
 
   /* detective board */
-  A.cork.wrapS = A.cork.wrapT = THREE.ClampToEdgeWrapping;
   const board = new THREE.Group();
-  const cork = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, BOARD.h, 0.08), new THREE.MeshStandardMaterial({ map: A.cork, roughness: 0.95 }));
+  const cork = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w, BOARD.h, 0.08), new THREE.MeshStandardMaterial({ map: feltTexture(renderer), roughness: 0.95 }));
   cork.receiveShadow = true;
   board.add(cork);
   const frameMat = new THREE.MeshStandardMaterial({ color: "#3a2618", roughness: 0.6 });
@@ -376,7 +384,7 @@ function build(ctx: FilmCtx, A: Assets) {
   const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPos, 3)), new THREE.PointsMaterial({ map: glowTexture(), size: 0.035, color: "#ffe2b8", transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
 
-  const extras = buildExtras(scene, renderer, A.logo);
+  const extras = buildExtras(scene, renderer, A.logo); // details only: never allowed to break the film (see update)
 
   /* things the viewer can hover and click (info is honest: sample data, labelled) */
   type Pickable = { obj: THREE.Object3D; info: Omit<Pick, "x" | "y"> };
@@ -570,7 +578,7 @@ function update(ctx: FilmCtx, o: Objs) {
   ctx.hud.ky = (-v.y * 0.5 + 0.5) * ctx.H;
   ctx.hud.kv = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.1 ? 1 : 0;
 
-  updateExtras(o.extras, P0, time, sunrise, lap);
+  try { updateExtras(o.extras, P0, time, sunrise, lap); } catch { /* a detail failing must not stop the film */ }
 
   /* dust drifts */
   o.dust.rotation.y = Math.sin(time * 0.05) * 0.2;
@@ -593,12 +601,11 @@ export async function createScene(canvas: HTMLCanvasElement, opts: { light: bool
     shadows: true,
     exposure: 0.95,
     bloom: { strength: 0.38, radius: 0.5, threshold: 0.95 },
-    dof: { aperture: 0.0016, maxblur: 0.006 },
     grain: 0.045,
     build: (ctx) => { fctx = ctx; objs = build(ctx, A); return objs; },
     update: (ctx, o) => update(ctx, o),
   });
-  attachPicking(film, () => objs, () => fctx);
+  try { attachPicking(film, () => objs, () => fctx); } catch (e) { console.warn("click layer off", e); }
   return film;
 }
 

@@ -30,7 +30,7 @@ export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: W
         setProgress(0.1);
         const { createScene } = await load();
         if (!alive) return;
-        film = await createScene(canvasRef.current!, { light, reduced: false, rtl: document.dir === "rtl", onProgress: (k) => alive && setProgress(0.1 + k * 0.9) });
+        film = await createScene(canvasRef.current!, { light, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, rtl: document.dir === "rtl", onProgress: (k) => alive && setProgress(0.1 + k * 0.9) });
         if (!alive) { film.dispose(); return; }
         filmRef.current = film;
         // opt-in hook for screenshot tooling: ?filmdebug lets a script set progress exactly

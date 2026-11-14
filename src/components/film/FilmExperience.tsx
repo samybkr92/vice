@@ -38,7 +38,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
     (async () => {
       const L = (await import("lenis")).default;
       if (!alive) return;
-      lenis = new L({ lerp: 0.075, smoothWheel: true, wheelMultiplier: 0.9 });
+      lenis = new L({ lerp: 0.1, smoothWheel: true });
       lenisRef.current = lenis;
       lenis.on("scroll", ScrollTrigger.update);
       tick = (t: number) => lenis!.raf(t * 1000);

@@ -186,7 +186,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   function frameUpdate(dt: number) {
     time += dt;
-    state.p += (state.pt - state.p) * (reduced ? 1 : 1 - Math.exp(-dt * 3.2)); // inertia: smooth, cinematic catch-up
+    state.p += (state.pt - state.p) * (reduced ? 1 : 1 - Math.exp(-dt * 4.5)); // inertia: smooth but responsive
     const p = state.p;
     ctx.p = p; ctx.dt = dt; ctx.time = time; ctx.tall = tall; ctx.W = W; ctx.H = H;
     // smoothed pointer for a gentle, always-on parallax
@@ -204,9 +204,9 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
     focus.copy(tgt);
     // pointer/tilt parallax + a tiny handheld drift
     camera.position.set(
-      pos.x + sm.x * (0.16 + 0.14 * ctx.idle) + Math.sin(time * 0.37) * 0.018,
-      pos.y - sm.y * (0.1 + 0.08 * ctx.idle) + Math.sin(time * 0.53 + 1.3) * 0.012,
-      pos.z + Math.sin(time * 0.29 + 0.4) * 0.015,
+      pos.x + (reduced ? 0 : sm.x * (0.16 + 0.14 * ctx.idle) + Math.sin(time * 0.37) * 0.018),
+      pos.y - (reduced ? 0 : sm.y * (0.1 + 0.08 * ctx.idle) - Math.sin(time * 0.53 + 1.3) * 0.012),
+      pos.z + (reduced ? 0 : Math.sin(time * 0.29 + 0.4) * 0.015),
     );
     camera.lookAt(tgt);
     if (tall) camera.setViewOffset(W, H, 0, H * 0.13, W, H);
