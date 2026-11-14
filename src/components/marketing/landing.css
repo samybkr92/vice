@@ -522,3 +522,19 @@ html.film-hover, html.film-hover body { cursor: pointer; }
 .st-hl::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 11px), color-mix(in srgb, var(--hl-c, #f7ff4a) 78%, transparent); }
 .st.is-in .st-hl::after { opacity: 0.28; }
 .sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl { color: #16141d; background: linear-gradient(176deg, transparent 22%, color-mix(in srgb, var(--hl-c, #f7ff4a) 74%, transparent) 22%, color-mix(in srgb, var(--hl-c, #f7ff4a) 82%, transparent) 62%, color-mix(in srgb, var(--hl-c, #f7ff4a) 72%, transparent) 95%, transparent 95%); }
+
+/* ===== clean, precise highlighter (final): straight even band, crisp chisel ends, slightly transparent ===== */
+.st-hl { padding: 0 0.1em; }
+.st-hl::before {
+  left: -0.06em; right: -0.06em; top: 0.34em; bottom: 0.06em;
+  background: color-mix(in srgb, var(--hl-c, #f7ff4a) 80%, transparent);
+  clip-path: none; border-radius: 0.06em 0.14em 0.08em 0.12em;
+  transform: scaleX(0); transform-origin: left center;
+}
+.st.is-in .st-hl::before { transform: scaleX(1); }
+.st-hl::after { display: none; }
+.sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl {
+  color: #16141d; padding: 0 0.1em; border-radius: 0.08em;
+  background: linear-gradient(transparent 36%, color-mix(in srgb, var(--hl-c, #f7ff4a) 80%, transparent) 36%, color-mix(in srgb, var(--hl-c, #f7ff4a) 80%, transparent) 94%, transparent 94%);
+  box-shadow: none;
+}

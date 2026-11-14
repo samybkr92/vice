@@ -341,3 +341,8 @@ body { font-size: 17px; }
 .subtab[aria-current="page"]::before { background: color-mix(in srgb, var(--hl-yellow) 55%, transparent); }
 .subtab[aria-current="page"] { color: var(--ink); }
 .hl, h1 .hl, h2 .hl { color: #16141d; background: linear-gradient(176deg, transparent 22%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 74%, transparent) 22%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 82%, transparent) 62%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 72%, transparent) 95%, transparent 95%); }
+/* clean, precise highlighter (final) */
+.hl, h1 .hl, h2 .hl {
+  color: inherit; padding: 0 0.1em; border-radius: 0.08em; box-shadow: none;
+  background: linear-gradient(transparent 36%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 80%, transparent) 36%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 80%, transparent) 94%, transparent 94%);
+}
