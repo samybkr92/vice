@@ -601,10 +601,10 @@ export async function createScene(canvas: HTMLCanvasElement, opts: { light: bool
     onProgress: (k) => prog(0.7 + k * 0.3),
     background: "#0e0d12",
     sky: false,
-    shadows: !safe,
+    shadows: !safe && !opts.light,
     exposure: 0.95,
-    bloom: safe ? null : { strength: 0.38, radius: 0.5, threshold: 0.95 },
-    grain: safe ? 0 : 0.045,
+    bloom: safe || opts.light ? null : { strength: 0.38, radius: 0.5, threshold: 0.95 },
+    grain: safe || opts.light ? 0 : 0.04,
     build: (ctx) => { fctx = ctx; objs = build(ctx, A, safe); return objs; },
     update: (ctx, o) => update(ctx, o),
   });

@@ -44,15 +44,22 @@ export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: W
         const { createScene } = await load();
         if (!alive) return;
         const opts: SceneOpts = { safe: location.search.includes("filmsafe"), light, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, rtl: document.dir === "rtl", onProgress: (k) => alive && setProgress(0.1 + k * 0.9) };
-        try {
-          film = await createScene(canvasRef.current!, opts);
-        } catch (err) {
-          // full quality failed in this browser: report it and retry in safe mode (no shadows/bloom/grain/extras)
-          console.warn("Film failed, retrying in safe mode", err);
-          report("full", err);
+        // 1) full quality, 2) full quality on a fresh canvas (Safari can refuse a context on a canvas), 3) safe mode
+        const freshCanvas = () => {
+          const old = canvasRef.current!;
+          const fresh = old.cloneNode(false) as HTMLCanvasElement;
+          old.parentElement?.querySelectorAll("canvas.film-canvas").forEach((c) => ((c as HTMLCanvasElement).style.display = "none"));
+          fresh.style.display = "";
+          old.parentElement?.insertBefore(fresh, old.nextSibling);
+          return fresh;
+        };
+        const attempts: [() => HTMLCanvasElement, boolean][] = [[() => canvasRef.current!, !!opts.safe], [freshCanvas, !!opts.safe], [freshCanvas, true]];
+        let lastErr: unknown = null;
+        for (const [pick, safe] of attempts) {
           if (!alive) return;
-          film = await createScene(canvasRef.current!, { ...opts, safe: true });
+          try { film = await createScene(pick(), { ...opts, safe }); lastErr = null; break; } catch (err) { lastErr = err; console.warn("Film attempt failed", err); report(safe ? "safe" : "full", err); }
         }
+        if (!film) throw lastErr ?? new Error("film failed");
         if (!alive) { film.dispose(); return; }
         filmRef.current = film;
         // opt-in hook for screenshot tooling: ?filmdebug lets a script set progress exactly
@@ -66,7 +73,6 @@ export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: W
         film.start();
       } catch (err) {
         console.warn("Film unavailable, showing the static page", err);
-        report("safe", err);
         if (alive) { setFailed(true); setProgress(1); }
       }
     })();
