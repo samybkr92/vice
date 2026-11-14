@@ -322,3 +322,22 @@ h1 .hl, h2 .hl, .hl {
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .hl::before { display: none; }
+
+/* ===== hand-written type + translucent highlighter colours (app) ===== */
+h1, h2, .ph h1, .stat strong, .countdown h2, .countdown-num strong, .project-card h3, .step-label, .brand { text-transform: none; letter-spacing: 0; }
+.ph h1 { font-size: clamp(2.8rem, 5.6vw, 4.8rem); }
+body { font-size: 17px; }
+.hl, h1 .hl, h2 .hl { color: inherit; background: linear-gradient(176deg, transparent 26%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 48%, transparent) 26%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 56%, transparent) 62%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 44%, transparent) 94%, transparent 94%); }
+.stat { background: color-mix(in srgb, var(--hl-yellow) 32%, rgba(14, 13, 18, 0.6)); color: #fffbe8; box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-yellow) 55%, transparent), 4px 6px 0 rgba(0, 0, 0, 0.45); }
+.stat:nth-child(2) { background: color-mix(in srgb, var(--hl-pink) 32%, rgba(14, 13, 18, 0.6)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-pink) 55%, transparent), 4px 6px 0 rgba(0, 0, 0, 0.45); }
+.stat:nth-child(3) { background: color-mix(in srgb, var(--hl-green) 30%, rgba(14, 13, 18, 0.6)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-green) 55%, transparent), 4px 6px 0 rgba(0, 0, 0, 0.45); }
+.stat:nth-child(4) { background: color-mix(in srgb, var(--hl-blue) 30%, rgba(14, 13, 18, 0.6)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-blue) 55%, transparent), 4px 6px 0 rgba(0, 0, 0, 0.45); }
+.stat .label, .stat small, .stat strong { color: #fffbe8; }
+.side .navlink[aria-current="page"] { background: color-mix(in srgb, var(--tab, var(--hl-yellow)) 42%, transparent); color: #fffbe8; }
+.side .navlink[aria-current="page"] svg { color: #fffbe8; }
+.step-card.is-current { background: linear-gradient(176deg, #f3ede0 0 0) , #f3ede0; box-shadow: inset 0 -1.6em 0 color-mix(in srgb, var(--hl-yellow) 55%, transparent), 7px 9px 0 rgba(0, 0, 0, 0.55); }
+.countdown-num strong::before { background: color-mix(in srgb, var(--hl-pink) 60%, transparent); }
+.project-next::before, .folder .project-next::before { background: color-mix(in srgb, var(--hl-yellow) 60%, transparent) !important; }
+.subtab[aria-current="page"]::before { background: color-mix(in srgb, var(--hl-yellow) 55%, transparent); }
+.subtab[aria-current="page"] { color: var(--ink); }
+.hl, h1 .hl, h2 .hl { color: #16141d; background: linear-gradient(176deg, transparent 22%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 74%, transparent) 22%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 82%, transparent) 62%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 72%, transparent) 95%, transparent 95%); }

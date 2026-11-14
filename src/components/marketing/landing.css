@@ -490,3 +490,35 @@ html.film-hover, html.film-hover body { cursor: pointer; }
 }
 .v-kubo { width: 150px; height: auto; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35)); transform: rotate(-4deg); }
 .bcell:nth-child(7) { background-color: #fffbea; }
+
+/* ===== hand-written type + translucent highlighter colours ===== */
+.mk h1, .mk h2, .film-ch h1, .film-ch h2, .sec-head h2, .h-xl, .bcell h3, .mcard h3, .ledger-col h3, .final-copy h2, .fb-hero h1, .fb-step h2, .demo-page h3, .film-pick h3, .facts strong, .v-practice strong, .demo-pct, .demo-count strong { text-transform: none; letter-spacing: 0; }
+.film-ch h1, .film-ch h2 { font-size: clamp(3rem, 5.6vw, 6rem); line-height: 0.95; }
+.film-ch.ch-hero h1 { font-size: clamp(3.4rem, 6.8vw, 7.2rem); }
+.sec-head h2, .h-xl { font-size: clamp(2.8rem, 6.2vw, 5.4rem); line-height: 1; }
+.bcell h3 { font-size: 2.1rem; } .mcard h3, .ledger-col h3 { font-size: 1.9rem; }
+.film-text, .sec-head p, .fb-lede, .bcell p, .mcard p, .ledger-col ul, .demo-page ul, .demo-mock ol, .faq details p, .inside ul, .final-copy p { font-size: 1.12em; line-height: 1.5; }
+/* highlighter: translucent, the letters stay light and show through */
+.film-ch .st-line:last-child { color: #fffbe8; }
+.st-hl::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 11px), color-mix(in srgb, var(--hl-c, #f7ff4a) 46%, transparent); }
+.st-hl::after { opacity: 0; }
+.st.is-in .st-hl::after { opacity: 0.22; }
+.sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl { color: inherit; background: linear-gradient(176deg, transparent 26%, color-mix(in srgb, var(--hl-c, #f7ff4a) 48%, transparent) 26%, color-mix(in srgb, var(--hl-c, #f7ff4a) 55%, transparent) 62%, color-mix(in srgb, var(--hl-c, #f7ff4a) 44%, transparent) 94%, transparent 94%); }
+.sec-alt .sec-head h2 .hl { color: #16141d; }
+/* sticky colours become highlighter tints */
+.facts-in div { background: color-mix(in srgb, var(--hl-yellow) 30%, transparent); color: #fffbe8; box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-yellow) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl-yellow) 60%, transparent); }
+.facts-in div:nth-child(2) { background: color-mix(in srgb, var(--hl-pink) 30%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-pink) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl-pink) 60%, transparent); }
+.facts-in div:nth-child(3) { background: color-mix(in srgb, var(--hl-green) 28%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-green) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl-green) 60%, transparent); }
+.facts-in div:nth-child(4) { background: color-mix(in srgb, var(--hl-blue) 28%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--hl-blue) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl-blue) 60%, transparent); }
+.facts strong, .facts span { color: #fffbe8; }
+.eyebrow-light, .film-kicker { background: color-mix(in srgb, var(--hl-c, #f7ff4a) 30%, transparent) !important; color: #fffbe8 !important; padding: 0.15rem 0.55rem; box-shadow: none !important; }
+.film-kicker b { background: rgba(255, 251, 232, 0.9); }
+.demo-mod.on { background: color-mix(in srgb, var(--hl-yellow) 42%, transparent); color: #fffbe8; }
+.demo-file.read { background: linear-gradient(90deg, color-mix(in srgb, var(--hl-yellow) 55%, transparent) 0 100%) no-repeat left / 100% 100%, #f3ede0; }
+.in-note { background: color-mix(in srgb, var(--hl-yellow) 70%, transparent) !important; }
+.in-note.n2 { background: color-mix(in srgb, var(--hl-pink) 70%, transparent) !important; } .in-note.n3 { background: color-mix(in srgb, var(--hl-green) 70%, transparent) !important; }
+/* highlighter: a bit transparent, dark ink on top (reads like a real marker) */
+.film-ch .st-line:last-child { color: #16141d; }
+.st-hl::before { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 11px), color-mix(in srgb, var(--hl-c, #f7ff4a) 78%, transparent); }
+.st.is-in .st-hl::after { opacity: 0.28; }
+.sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl { color: #16141d; background: linear-gradient(176deg, transparent 22%, color-mix(in srgb, var(--hl-c, #f7ff4a) 74%, transparent) 22%, color-mix(in srgb, var(--hl-c, #f7ff4a) 82%, transparent) 62%, color-mix(in srgb, var(--hl-c, #f7ff4a) 72%, transparent) 95%, transparent 95%); }
