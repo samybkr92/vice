@@ -93,7 +93,17 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   await Promise.all(fonts.map((f) => document.fonts.load(f).catch(() => {})));
   onProgress(0.25);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  // Safari can refuse some attribute combinations on a given canvas: try a few before giving up
+  const tries: WebGLContextAttributes[] = [
+    { antialias: !light, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" },
+    { antialias: !light, alpha: false, depth: true, stencil: false },
+    { antialias: false, alpha: false },
+    {},
+  ];
+  let gl: WebGL2RenderingContext | null = null;
+  for (const t of tries) { gl = canvas.getContext("webgl2", t) as WebGL2RenderingContext | null; if (gl) break; }
+  if (!gl) throw new Error("webgl2 context unavailable on this canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: !light, alpha: false });
   renderer.setClearColor(background, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = o.look === "flat" ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
@@ -166,7 +176,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   const sm = { x: 0, y: 0 };
   let W = 1, H = 1, tall = false, raf = 0, running = false, visible = true, last = performance.now(), time = 0;
-  let maxDpr = light ? 2.5 : 2;
+  let maxDpr = light ? 1.5 : 1.75; // sharp enough, much lighter than full retina
   let fpsT = 0, fpsN = 0;
   function resize() {
     W = canvas.clientWidth || 1;
@@ -235,7 +245,8 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
     if (fpsT > 2) {
       const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
       const cur = Math.min(window.devicePixelRatio || 1, maxDpr);
-      if (time > 3 && fps < 40 && cur > 1.25) { maxDpr = Math.max(1.25, cur - 0.35); resize(); } // measured, never sniffed
+      if (time > 3 && fps < 45 && cur > 1) { maxDpr = Math.max(1, cur - 0.25); resize(); } // measured, never sniffed
+      if (time > 6 && fps < 30 && bloom && bloom.enabled) bloom.enabled = false; // still struggling: drop the glow
     }
     frameUpdate(Math.min(0.05, raw));
     render();

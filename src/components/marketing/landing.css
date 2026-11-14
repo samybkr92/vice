@@ -471,3 +471,20 @@ html.film-hover, html.film-hover body { cursor: pointer; }
 .sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl { background: linear-gradient(transparent 14%, var(--hl-c, #f7ff4a) 14%, var(--hl-c, #f7ff4a) 97%, transparent 97%); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 0.14em; }
 .sec-head h2 .hl::before, .h-xl .hl::before, .final-copy h2 .hl::before, .fb-step h2 .hl::before, .fb-hero h1 .hl::before { display: none; }
 @media (max-width: 900px) { .inside { grid-template-columns: 1fr; } }
+
+/* ===== real highlighter: ragged marker stroke behind the lower part of the letters, with a soft neon glow ===== */
+.st-hl { padding: 0 0.16em; }
+.st-hl::before {
+  left: -0.04em; right: -0.06em; top: 0.2em; bottom: 0.02em; border-radius: 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 11px), linear-gradient(180deg, color-mix(in srgb, var(--hl-c, #f7ff4a) 80%, transparent), color-mix(in srgb, var(--hl-c, #f7ff4a) 96%, transparent) 45%, color-mix(in srgb, var(--hl-c, #f7ff4a) 86%, transparent));
+  clip-path: polygon(1.2% 16%, 30% 9%, 62% 13%, 99% 4%, 100% 34%, 98.6% 62%, 100% 95%, 70% 99%, 35% 96%, 2% 100%, 0 72%, 1.6% 42%);
+  transform: scaleX(0) rotate(-1.2deg) skewX(-6deg);
+}
+.st.is-in .st-hl::before { transform: scaleX(1) rotate(-1.2deg) skewX(-6deg); }
+.st-hl::after { content: ""; position: absolute; z-index: -2; left: 0; right: 0; top: 0.3em; bottom: 0.05em; background: var(--hl-c, #f7ff4a); opacity: 0; filter: blur(22px); transition: opacity 0.8s 0.6s; }
+.st.is-in .st-hl::after { opacity: 0.32; }
+.sec-head h2 .hl, .h-xl .hl, .final-copy h2 .hl, .fb-step h2 .hl, .fb-hero h1 .hl {
+  background: linear-gradient(176deg, transparent 24%, color-mix(in srgb, var(--hl-c, #f7ff4a) 88%, transparent) 24%, color-mix(in srgb, var(--hl-c, #f7ff4a) 96%, transparent) 60%, color-mix(in srgb, var(--hl-c, #f7ff4a) 84%, transparent) 92%, transparent 92%);
+  border-radius: 0.2em 0.55em 0.3em 0.6em / 0.5em 0.25em 0.6em 0.3em;
+  box-shadow: 0 0.35em 1.6em -0.5em color-mix(in srgb, var(--hl-c, #f7ff4a) 55%, transparent);
+}

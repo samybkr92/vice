@@ -314,3 +314,11 @@ h1 .hl::before, h2 .hl::before { display: none; }
 .sheet .card { box-shadow: 4px 5px 0 var(--sc); }
 .sheet .tabs button { color: var(--muted); } .sheet .tabs button[aria-selected="true"] { color: var(--ink); }
 .subtabs { border-bottom: 0; }
+/* real highlighter in the app too */
+h1 .hl, h2 .hl, .hl {
+  background: linear-gradient(176deg, transparent 24%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 88%, transparent) 24%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 96%, transparent) 60%, color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 84%, transparent) 92%, transparent 92%);
+  border-radius: 0.2em 0.55em 0.3em 0.6em / 0.5em 0.25em 0.6em 0.3em;
+  box-shadow: 0 0.35em 1.6em -0.5em color-mix(in srgb, var(--hl-c, var(--hl-yellow)) 55%, transparent);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.hl::before { display: none; }
