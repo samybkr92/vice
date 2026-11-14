@@ -36,6 +36,7 @@ const VIS: Record<string, React.ReactNode> = {
   prov: <div className="v-tags" aria-hidden="true"><span className="t-src">From your files</span><span className="t-gen">Generated</span><span className="t-src">p. 3 · TD2</span></div>,
   practice: <div className="v-practice" aria-hidden="true"><strong>20+</strong><span>per chapter</span><code>01:30:00</code></div>,
   shape: <div className="v-chips" aria-hidden="true"><span>Detailed</span><span>Night before</span><span>EN</span><span>FR</span><span dir="rtl">عربى</span><span>Dark</span></div>,
+  kubo: <img className="v-kubo" src="/kubo/wow.webp" alt="" aria-hidden="true" width={150} height={150} loading="lazy" />,
   verify: <ul className="v-checks" aria-hidden="true"><li>Counts match</li><li>Anchors resolve</li><li>Arithmetic recomputed</li><li className="gap">1 gap stated</li></ul>,
 };
 const BENTO: [string, string, string, string, string][] = [
@@ -45,6 +46,7 @@ const BENTO: [string, string, string, string, string][] = [
   ["practice", "b-wide", "Practice that looks like your exam", "20+ new problems per chapter, six mock interros and ten mock exams modelled on yours, with marking schemes and a coverage check.", ""],
   ["shape", "", "Yours to shape", "Five sizes from Detailed to Night Before. English, French or Arabic, even together.", ""],
   ["verify", "", "Verified, and honest about gaps", "Every guide ships a verification report. What could not be checked says so.", ""],
+  ["kubo", "", "Kubo has your back", "Your owl study buddy cheers when a guide is ready, reacts to mock scores, and tells you to go to sleep.", ""],
 ];
 
 const TICKER = ["PDF", "DOCX", "PPTX", "Plain text", "Images", "TD", "TP", "Interro", "Exam", "Course notes", "Corrections", "English", "Français", "العربية"];
@@ -167,7 +169,7 @@ export function FinalCta({ signedIn }: { signedIn: boolean }) {
     <section className="sec final" aria-labelledby="fc-h">
       <div className="sec-in final-in">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="final-kubo kubo-bob" src="/kubo/cheer.webp" alt="" aria-hidden="true" width={260} height={260} loading="lazy" />
+        <img className="final-kubo kubo-bob" src="/kubo/wave.webp" alt="" aria-hidden="true" width={260} height={260} loading="lazy" />
         <div className="final-copy reveal">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="final-logo" src="/brand/vice-logo.svg" alt="Vice" width={420} height={189} loading="lazy" />
