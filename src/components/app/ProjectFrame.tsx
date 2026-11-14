@@ -45,16 +45,23 @@ export function ProjectFrame({ data, step, children }: { data: ProjectData; step
         description={project.scope === "semester" ? modules.map((m) => m.name).join(" · ") : modules[0]?.name}
         actions={step !== 5 && next.href !== (step === 1 ? base : step === 2 ? `${base}/analysis` : step === 3 ? `${base}/generate` : `${base}/guides`) ? <Link className="btn btn-primary" href={next.href}>{next.label} →</Link> : undefined}
       />
-      <nav aria-label="Project sections" className="subtabs">
-        {tabs.map(([label, href, done], i) => (
-          <Link key={href} href={href} className="subtab" aria-current={step === i + 1 ? "page" : undefined}>
-            {done ? <span className="tick" aria-hidden="true">✓</span> : <span className="tick tick-todo" aria-hidden="true">{i < 4 ? i + 1 : "⚙"}</span>}
-            {label}
-            {done && <span className="sr-only"> (done)</span>}
-          </Link>
-        ))}
+      {/* the steps are index cards pinned to the board, joined by a red string */}
+      <nav aria-label="Project sections" className="steps-string">
+        <ol>
+          {tabs.map(([label, href, done], i) => (
+            <li key={href}>
+              <Link href={href} className={`step-card${step === i + 1 ? " is-current" : ""}${done ? " is-done" : ""}`} aria-current={step === i + 1 ? "page" : undefined}>
+                <span className="step-pin" aria-hidden="true" />
+                <span className="step-n" aria-hidden="true">{i < 4 ? `0${i + 1}` : "⚙"}</span>
+                <span className="step-label">{label}</span>
+                {done && <span className="step-stamp" aria-hidden="true">done</span>}
+                {done && <span className="sr-only"> (done)</span>}
+              </Link>
+            </li>
+          ))}
+        </ol>
       </nav>
-      <div className="subtab-body">{children}</div>
+      <div className="sheet subtab-body">{children}</div>
     </main>
   );
 }
