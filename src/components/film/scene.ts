@@ -123,7 +123,7 @@ function canvasPlane(w: number, h: number, cw: number, ch: number, renderer: THR
   return m;
 }
 
-function build(ctx: FilmCtx, A: Assets) {
+function build(ctx: FilmCtx, A: Assets, safe = false) {
   const { scene, renderer, light, envTex } = ctx;
   scene.background = new THREE.Color("#0e0d12");
   scene.environment = envTex;
@@ -384,7 +384,9 @@ function build(ctx: FilmCtx, A: Assets) {
   const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPos, 3)), new THREE.PointsMaterial({ map: glowTexture(), size: 0.035, color: "#ffe2b8", transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
 
-  const extras = buildExtras(scene, renderer, A.logo); // details only: never allowed to break the film (see update)
+  // desk details are optional: in safe mode (or if they fail) the film runs without them
+  let extras: ReturnType<typeof buildExtras> | null = null;
+  if (!safe) { try { extras = buildExtras(scene, renderer, A.logo); } catch (e) { console.warn("film extras off", e); } }
 
   /* things the viewer can hover and click (info is honest: sample data, labelled) */
   type Pickable = { obj: THREE.Object3D; info: Omit<Pick, "x" | "y"> };
@@ -393,11 +395,11 @@ function build(ctx: FilmCtx, A: Assets) {
     ...stickies.map((s) => ({ obj: s.m as THREE.Object3D, info: { kind: "note", title: s.def.text, body: ["A margin note from the sample analysis. Every claim links back to the papers it came from."], tag: "Sample note" } })),
     ...polaroids.map((s) => ({ obj: s.m as THREE.Object3D, info: { kind: "photo", title: s.def.cap, body: ["Photos of the board count too: Vice reads the text in images and keeps the original untouched."], tag: "Photo upload · sample" } })),
     ...towers.map((t, i) => ({ obj: t.g as THREE.Object3D, info: { kind: "topic", title: `${t.def.name}: ${t.def.pct} of questions`, sub: `${TOPIC_COUNTS[i]} of 142 questions in the sample papers`, body: [`Priority: ${t.def.tag.toLowerCase()}.`, "Counted from every question, never guessed by a model."], tag: "Computed evidence · sample" } })),
-    { obj: extras.laptop, info: { kind: "app", title: "Vice · Evidence", body: ["The priority matrix, computed from every question in your papers.", "Each number links back to its source file and page."], tag: "The real app" } },
+    ...(extras ? [{ obj: extras.laptop as THREE.Object3D, info: { kind: "app", title: "Vice · Evidence", body: ["The priority matrix, computed from every question in your papers.", "Each number links back to its source file and page."], tag: "The real app" } }] : []),
     { obj: book, info: { kind: "book", title: "Your study book", body: ["Chapters, worked solutions, 20+ drills per chapter and mock exams.", "Generated parts are always labelled as generated."], tag: "Sample guide" } },
     { obj: mock, info: { kind: "mock", title: "Mock exam 3 (generated)", body: ["Timed and self-marked, modelled on your real papers.", "Never passed off as one of your files."], tag: "Generated practice" } },
     { obj: mug, info: { kind: "fun", title: "Coffee, cup no. 4", body: ["Not included with Vice. Sleep is, though."], tag: "Desk" } },
-    { obj: extras.clock, info: { kind: "fun", title: "Exam o'clock", body: ["Scroll and watch the night go by."], tag: "Desk" } },
+    ...(extras ? [{ obj: extras.clock as THREE.Object3D, info: { kind: "fun", title: "Exam o'clock", body: ["Scroll and watch the night go by."], tag: "Desk" } }] : []),
   ];
 
   return { extras, pickables, poke: { at: -10 }, lampSpot, boardSpot, sun, kuboFill, bulb, cone, coneMat, steam, mug, sheets, stickies, polaroids, paperPins, letters, strings, towers, suburb, cityStrings, pages, book, coverSurf, coverState, mock, mockSurf, mockState, marksSurf, kubo, phoneSurf, phoneState, dust, hls };
@@ -578,7 +580,7 @@ function update(ctx: FilmCtx, o: Objs) {
   ctx.hud.ky = (-v.y * 0.5 + 0.5) * ctx.H;
   ctx.hud.kv = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.1 ? 1 : 0;
 
-  try { updateExtras(o.extras, P0, time, sunrise, lap); } catch { /* a detail failing must not stop the film */ }
+  if (o.extras) { try { updateExtras(o.extras, P0, time, sunrise, lap); } catch { /* a detail failing must not stop the film */ } }
 
   /* dust drifts */
   o.dust.rotation.y = Math.sin(time * 0.05) * 0.2;
@@ -586,7 +588,8 @@ function update(ctx: FilmCtx, o: Objs) {
 }
 
 /* ------------------------------------------------------------------ entry */
-export async function createScene(canvas: HTMLCanvasElement, opts: { light: boolean; reduced: boolean; rtl?: boolean; onProgress?: (k: number) => void }): Promise<Film> {
+export async function createScene(canvas: HTMLCanvasElement, opts: { light: boolean; reduced: boolean; rtl?: boolean; safe?: boolean; onProgress?: (k: number) => void }): Promise<Film> {
+  const safe = !!opts.safe;
   const prog = opts.onProgress ?? (() => {});
   await Promise.all([initPaperFonts(), initCollageFonts(), initExtraFonts()]);
   prog(0.15);
@@ -598,11 +601,11 @@ export async function createScene(canvas: HTMLCanvasElement, opts: { light: bool
     onProgress: (k) => prog(0.7 + k * 0.3),
     background: "#0e0d12",
     sky: false,
-    shadows: true,
+    shadows: !safe,
     exposure: 0.95,
-    bloom: { strength: 0.38, radius: 0.5, threshold: 0.95 },
-    grain: 0.045,
-    build: (ctx) => { fctx = ctx; objs = build(ctx, A); return objs; },
+    bloom: safe ? null : { strength: 0.38, radius: 0.5, threshold: 0.95 },
+    grain: safe ? 0 : 0.045,
+    build: (ctx) => { fctx = ctx; objs = build(ctx, A, safe); return objs; },
     update: (ctx, o) => update(ctx, o),
   });
   try { attachPicking(film, () => objs, () => fctx); } catch (e) { console.warn("click layer off", e); }
