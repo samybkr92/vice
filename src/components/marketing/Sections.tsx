@@ -96,6 +96,11 @@ export function Inside() {
         </div>
         <div className="reveal">
           <style>{themeCss(prefs, ".mk-guide") + guideCss}</style>
+          <div className="inside-notes" aria-hidden="true">
+            <span className="in-note n1">defines every symbol ↓</span>
+            <span className="in-note n2">← your source, file + page</span>
+            <span className="in-note n3">answers stay folded ↓</span>
+          </div>
           <div className="inside-frame" style={{ background: "#fff" }}>
             <div className="inside-bar" aria-hidden="true"><i /><i /><i /></div>
             <div className="guide mk-guide" style={{ background: "var(--g-bg)" }} tabIndex={0} role="region" aria-label="Sample guide excerpt" dangerouslySetInnerHTML={{ __html: sample.html }} />
@@ -107,40 +112,40 @@ export function Inside() {
   );
 }
 
-export function Pricing() {
+export function Honest() {
   const st = providerStatus();
   return (
-    <section className="sec" id="pricing" aria-labelledby="pr-h">
+    <section className="sec sec-alt" id="honest" aria-labelledby="ho-h">
       <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Pricing and usage, plainly</p><h2 id="pr-h"><Rich text="What costs money, *and what [doesn't].*" seed={5} /></h2><p>No payment flow exists yet, and nothing here is called free unless it is.</p></div>
-        <div className="price">
-          <article className="mcard reveal"><h3>Always available</h3><p>Upload, inventory, duplicate detection, the coverage table and the full evidence analysis run on rules, not on a paid model. So does the dated study plan.</p></article>
-          <article className="mcard reveal"><h3>Needs a model</h3><p>Chapters, solutions, drills and mock papers are written by a language model. That has a real cost per guide, shown as a token estimate before you start.</p></article>
-          <article className="mcard reveal">
-            <h3>Bring your own key</h3>
-            <p>Use your own account with any of these. Usage and limits are then yours, and free tiers can be slow or tightly limited.</p>
+        <div className="sec-head reveal"><p className="eyebrow-light">pricing, privacy, plainly</p><h2 id="ho-h"><Rich text="The *[honest] stuff.*" seed={5} /></h2></div>
+        <div className="ledger reveal">
+          <article className="ledger-col">
+            <h3>Free, always</h3>
+            <ul>
+              <li>Upload, inventory and duplicate detection</li>
+              <li>The full evidence analysis and priority matrix</li>
+              <li>Your real papers, sorted by chapter, and a dated study plan</li>
+            </ul>
+            <h3>Costs money, only with AI</h3>
+            <ul>
+              <li>Chapters, solutions, drills and mocks are written by a language model, with a token estimate before you start</li>
+              <li>Or bring your own key, closer to free:</li>
+            </ul>
             <div className="chips">{AI_CATALOG.map((c) => <span key={c.id} className={`chip${c.tier === "free-tier" ? " chip-free" : ""}`}>{c.label}</span>)}</div>
+            <p className="ledger-now"><strong>This instance right now:</strong> {st.label}. {st.note}</p>
           </article>
-          <article className="mcard reveal"><h3>This instance right now</h3><p><strong>{st.label}.</strong> {st.note}</p></article>
+          <article className="ledger-col">
+            <h3>Your files are yours</h3>
+            <ul>
+              <li>Stored privately per account, served only to you</li>
+              <li>Originals never modified; delete anything, any time</li>
+              <li>Nothing you upload trains shared models</li>
+              <li>With a hosted model, your text goes to that provider to write the guide, and the app always shows which one</li>
+              <li>Export everything we hold about you, whenever</li>
+            </ul>
+            <p className="ledger-promise">Vice is a study aid. It can&apos;t promise a mark, and low-priority topics can still show up.</p>
+          </article>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function Trust() {
-  return (
-    <section className="sec sec-alt" id="trust" aria-labelledby="tr-h">
-      <div className="sec-in">
-        <div className="sec-head reveal"><p className="eyebrow-light">Trust</p><h2 id="tr-h"><Rich text="Your files are *[yours].*" seed={2} /></h2></div>
-        <ul className="trust reveal">
-          <li>Uploads are stored privately, per account, and served only to you.</li>
-          <li>Originals are kept unmodified until you delete them; deletion removes them from storage immediately.</li>
-          <li>Nothing you upload is used to train shared models.</li>
-          <li>With a hosted model, the text of your files is sent to that provider to write your guide. The app always shows which one is active.</li>
-          <li>You can export everything we hold about you as a file, at any time.</li>
-          <li>A guide is a study aid. It cannot promise a mark, and low-priority topics can still be examined.</li>
-        </ul>
       </div>
     </section>
   );
@@ -151,7 +156,7 @@ export function Faq() {
     <section className="sec" id="faq" aria-labelledby="fq-h">
       <div className="sec-in">
         <div className="sec-head reveal"><p className="eyebrow-light">questions you were about to ask</p><h2 id="fq-h"><Rich text="Straight *[answers].*" seed={6} /></h2></div>
-        <div className="faq reveal">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        <div className="faq faq-grid reveal">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
       </div>
     </section>
   );
@@ -159,12 +164,19 @@ export function Faq() {
 
 export function FinalCta({ signedIn }: { signedIn: boolean }) {
   return (
-    <section className="sec sec-alt final" aria-labelledby="fc-h">
-      <div className="sec-in">
-        <div className="sec-head reveal" style={{ marginInline: "auto" }}><h2 id="fc-h"><Rich text="Start with the module *that [scares] you most.*" seed={8} /></h2><p>Creating an account is free. Written content depends on the model you connect.</p></div>
-        <div className="film-cta reveal">
-          <Link className="btn btn-accent btn-lg" href={signedIn ? "/app" : "/signup"}>{signedIn ? "Open your workspace" : "Create a free account"}</Link>
-          <Link className="btn btn-ghost-light btn-lg" href="/sample">Read a sample guide</Link>
+    <section className="sec final" aria-labelledby="fc-h">
+      <div className="sec-in final-in">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="final-kubo kubo-bob" src="/kubo/cheer.webp" alt="" aria-hidden="true" width={260} height={260} loading="lazy" />
+        <div className="final-copy reveal">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="final-logo" src="/brand/vice-logo.svg" alt="Vice" width={420} height={189} loading="lazy" />
+          <h2 id="fc-h"><Rich text="Start with the module *that [scares] you most.*" seed={8} /></h2>
+          <p>Free to start. Your first analysis takes minutes, not an all-nighter.</p>
+          <div className="film-cta">
+            <a className="btn btn-accent btn-lg" href={signedIn ? "/app" : "/signup"}>{signedIn ? "Open your workspace" : "Create a free account"}</a>
+            <a className="btn btn-ghost-light btn-lg" href="#demo">Try the demo first</a>
+          </div>
         </div>
       </div>
     </section>
@@ -176,8 +188,8 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
     <footer className="mf">
       <div className="mf-in">
         <div><Brand /><p style={{ color: "var(--muted)", fontSize: "0.9rem", maxWidth: "26rem", marginTop: "0.8rem" }}>A study book built from your own course files. Generated content is always labelled.</p></div>
-        <div><h4>Product</h4><ul><li><a href="#features">Features</a></li><li><a href="#inside">Inside a guide</a></li><li><a href="#pricing">Pricing</a></li><li><Link href="/sample">Sample guide</Link></li></ul></div>
-        <div><h4>Trust</h4><ul><li><a href="#trust">Your files</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+        <div><h4>Product</h4><ul><li><a href="#demo">Try it</a></li><li><a href="#features">Features</a></li><li><a href="#inside">Inside a guide</a></li><li><Link href="/sample">Sample guide</Link></li></ul></div>
+        <div><h4>Trust</h4><ul><li><a href="#honest">Pricing &amp; privacy</a></li><li><a href="#faq">FAQ</a></li></ul></div>
         <div><h4>Account</h4><ul>{signedIn ? <li><Link href="/app">Workspace</Link></li> : <><li><Link href="/login">Sign in</Link></li><li><Link href="/signup">Create account</Link></li></>}</ul></div>
       </div>
       <p className="mf-note">Vice is a study aid and cannot promise a mark. Billing is not implemented.</p>

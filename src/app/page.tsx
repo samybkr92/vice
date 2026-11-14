@@ -4,7 +4,8 @@ import { Fallback } from "@/components/marketing/Fallback";
 import { Header } from "@/components/marketing/Header";
 import { HeadScript } from "@/components/marketing/HeadScript";
 import { Fx, Reveal } from "@/components/marketing/Reveal";
-import { Facts, Faq, Marquee, Features, FinalCta, Footer, Inside, Pricing, Trust } from "@/components/marketing/Sections";
+import { Facts, Faq, Marquee, Features, FinalCta, Footer, Honest, Inside } from "@/components/marketing/Sections";
+import { TryDemo } from "@/components/marketing/TryDemo";
 import { currentUser } from "@/server/auth";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
@@ -21,10 +22,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <div className="film-after">
           <Facts />
           <Marquee />
+          <TryDemo />
           <Features />
           <Inside />
-          <Pricing />
-          <Trust />
+          <Honest />
           <Faq />
           <FinalCta signedIn={signedIn} />
         </div>

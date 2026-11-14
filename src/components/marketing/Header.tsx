@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/shared/Brand";
 
-const LINKS: [string, string][] = [["Features", "#features"], ["Inside", "#inside"], ["Pricing", "#pricing"], ["Trust", "#trust"], ["FAQ", "#faq"]];
+const LINKS: [string, string][] = [["Try it", "#demo"], ["Features", "#features"], ["Inside", "#inside"], ["Pricing & privacy", "#honest"], ["FAQ", "#faq"]];
 
 export function Header({ signedIn }: { signedIn: boolean }) {
   const [solid, setSolid] = useState(false);
