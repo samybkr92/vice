@@ -488,3 +488,5 @@ html.film-hover, html.film-hover body { cursor: pointer; }
   border-radius: 0.2em 0.55em 0.3em 0.6em / 0.5em 0.25em 0.6em 0.3em;
   box-shadow: 0 0.35em 1.6em -0.5em color-mix(in srgb, var(--hl-c, #f7ff4a) 55%, transparent);
 }
+.v-kubo { width: 150px; height: auto; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35)); transform: rotate(-4deg); }
+.bcell:nth-child(7) { background-color: #fffbea; }

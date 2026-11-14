@@ -15,7 +15,7 @@ const MOODS: Record<KuboMood, Target> = {
   wave: { wl: -0.1, wr: 2.5, wlx: 0, wrx: -0.3, eye: 1, tilt: -0.06, pen: 0, wave: 1, flap: 0 },
   fly: { wl: -1.5, wr: 1.5, wlx: 0, wrx: 0, eye: 1, tilt: 0, pen: 1, wave: 0, flap: 1 },
   think: { wl: -0.1, wr: 0.6, wlx: 0, wrx: -1.9, eye: 1, tilt: 0.1, pen: 0, wave: 0, flap: 0 },
-  cheer: { wl: -2.6, wr: 2.6, wlx: -0.25, wrx: -0.25, eye: 0.16, tilt: 0, pen: 0, wave: 0.6, flap: 0 },
+  cheer: { wl: -2.6, wr: 2.6, wlx: -0.25, wrx: -0.25, eye: 1.12, tilt: 0, pen: 0, wave: 0.6, flap: 0 },
   study: { wl: -0.15, wr: 0.95, wlx: 0, wrx: -0.9, eye: 1, tilt: 0.12, pen: 1, wave: 0, flap: 0 },
 };
 
