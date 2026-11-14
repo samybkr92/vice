@@ -216,3 +216,5 @@ h1 .hl, h2 .hl { line-height: 1.12; }
 .brand:hover .brand-logo { transform: rotate(-2deg) scale(1.04); }
 .side-brand .brand-logo { height: 38px; }
 .mf .brand-logo { height: 48px; }
+h1 .hl, h2 .hl { background: linear-gradient(transparent 14%, var(--hl-c, var(--hl-yellow)) 14%, var(--hl-c, var(--hl-yellow)) 97%, transparent 97%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+h1 .hl::before, h2 .hl::before { display: none; }
