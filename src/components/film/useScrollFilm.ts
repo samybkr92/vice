@@ -11,7 +11,20 @@ gsap.registerPlugin(ScrollTrigger);
 type Windows = readonly (readonly [string, number, number])[];
 
 /** Scroll drives the film: ScrollTrigger -> progress. React state changes only when the chapter changes. */
-export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: Windows; load: () => Promise<{ createScene: (c: HTMLCanvasElement, o: { light: boolean; reduced: boolean; rtl?: boolean; onProgress?: (k: number) => void }) => Promise<Film> }>; getLenis: () => Lenis | null; enabled: boolean }) {
+/** Send a client-side film failure to the server log (message + browser only; no personal data). */
+function report(stage: string, err: unknown) {
+  try {
+    const e = err as { message?: string; stack?: string };
+    const body = JSON.stringify({ stage, message: String(e?.message ?? err).slice(0, 400), stack: String(e?.stack ?? "").slice(0, 1200), ua: navigator.userAgent.slice(0, 300), gpu: gpuName() });
+    navigator.sendBeacon?.("/api/client-log", new Blob([body], { type: "application/json" })) || fetch("/api/client-log", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true }).catch(() => {});
+  } catch { /* never let reporting break anything */ }
+}
+function gpuName() {
+  try { const gl = document.createElement("canvas").getContext("webgl2"); const ext = gl?.getExtension("WEBGL_debug_renderer_info"); return ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 120) : "n/a"; } catch { return "n/a"; }
+}
+
+type SceneOpts = { light: boolean; reduced: boolean; rtl?: boolean; safe?: boolean; onProgress?: (k: number) => void };
+export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: Windows; load: () => Promise<{ createScene: (c: HTMLCanvasElement, o: SceneOpts) => Promise<Film> }>; getLenis: () => Lenis | null; enabled: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trackRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLElement>(null);
@@ -30,7 +43,16 @@ export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: W
         setProgress(0.1);
         const { createScene } = await load();
         if (!alive) return;
-        film = await createScene(canvasRef.current!, { light, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, rtl: document.dir === "rtl", onProgress: (k) => alive && setProgress(0.1 + k * 0.9) });
+        const opts: SceneOpts = { safe: location.search.includes("filmsafe"), light, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, rtl: document.dir === "rtl", onProgress: (k) => alive && setProgress(0.1 + k * 0.9) };
+        try {
+          film = await createScene(canvasRef.current!, opts);
+        } catch (err) {
+          // full quality failed in this browser: report it and retry in safe mode (no shadows/bloom/grain/extras)
+          console.warn("Film failed, retrying in safe mode", err);
+          report("full", err);
+          if (!alive) return;
+          film = await createScene(canvasRef.current!, { ...opts, safe: true });
+        }
         if (!alive) { film.dispose(); return; }
         filmRef.current = film;
         // opt-in hook for screenshot tooling: ?filmdebug lets a script set progress exactly
@@ -44,6 +66,7 @@ export function useScrollFilm({ windows, load, getLenis, enabled }: { windows: W
         film.start();
       } catch (err) {
         console.warn("Film unavailable, showing the static page", err);
+        report("safe", err);
         if (alive) { setFailed(true); setProgress(1); }
       }
     })();
