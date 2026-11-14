@@ -7,7 +7,8 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { createFilm, mix, seg, sstep, clamp, type FilmCtx, type Film } from "./engine";
+import { createFilm, mix, seg, sstep, clamp, type FilmCtx, type Film, type Pick } from "./engine";
+import { TOPIC_COUNTS, buildExtras, initExtraFonts, updateExtras } from "./extras";
 import { glowTexture, makeCanvas, surface, toTexture } from "./canvasUi";
 import { drawPaper, initPaperFonts, type Block, type PaperState } from "./papers";
 import { HL, RED, drawFlag, drawLetter, drawMarks, drawPage, drawPhone, drawPolaroid, drawScrapCover, drawSticky, drawTape, initCollageFonts, rng, type PolaroidState } from "./collage";
@@ -73,7 +74,7 @@ const _e = new THREE.Euler();
 function setPose(o: THREE.Object3D, p: Pose) { o.position.set(p.x, p.y, p.z); _e.set(p.rx, p.ry, p.rz, "YXZ"); o.quaternion.setFromEuler(_e); o.scale.setScalar(Math.max(0.0001, p.s)); }
 
 /* ------------------------------------------------------------------ assets */
-type Assets = { kubo: THREE.Object3D; props: THREE.Object3D; cork: THREE.Texture; wood: THREE.Texture; kraft: THREE.Texture };
+type Assets = { kubo: THREE.Object3D; props: THREE.Object3D; cork: THREE.Texture; wood: THREE.Texture; kraft: THREE.Texture; logo: HTMLImageElement | null };
 async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
   const loader = new GLTFLoader();
   const tl = new THREE.TextureLoader();
@@ -85,7 +86,8 @@ async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
     loader.loadAsync("/film/props.glb").then((g) => tick(g.scene)),
     tex("/film/cork.jpg"), tex("/film/wood.jpg"), tex("/film/kraft.jpg"),
   ]);
-  return { kubo, props, cork, wood, kraft };
+  const logo = await new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "/brand/vice-logo.svg"; });
+  return { kubo, props, cork, wood, kraft, logo };
 }
 
 /* ------------------------------------------------------------------ build */
@@ -374,7 +376,23 @@ function build(ctx: FilmCtx, A: Assets) {
   const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPos, 3)), new THREE.PointsMaterial({ map: glowTexture(), size: 0.035, color: "#ffe2b8", transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
 
-  return { lampSpot, boardSpot, sun, kuboFill, bulb, cone, coneMat, steam, mug, sheets, stickies, polaroids, paperPins, letters, strings, towers, suburb, cityStrings, pages, book, coverSurf, coverState, mock, mockSurf, mockState, marksSurf, kubo, phoneSurf, phoneState, dust, hls };
+  const extras = buildExtras(scene, renderer, A.logo);
+
+  /* things the viewer can hover and click (info is honest: sample data, labelled) */
+  type Pickable = { obj: THREE.Object3D; info: Omit<Pick, "x" | "y"> };
+  const pickables: Pickable[] = [
+    ...sheets.map((s) => ({ obj: s.m as THREE.Object3D, info: { kind: "paper", title: `${s.def.title}${s.def.year ? ` · ${s.def.year}` : ""}`, sub: `${s.def.footer} · ${s.def.blocks.length} question${s.def.blocks.length > 1 ? "s" : ""}`, body: s.def.blocks.map((b) => `${b.label}${b.marks ? ` (${b.marks})` : ""}: ${b.text}`), tag: s.def.stamp ? "Duplicate: counted once, set aside" : s.def.kind === "course" ? "Course notes · sample" : s.def.kind === "correction" ? "Correction · sample" : "From your files · sample" } })),
+    ...stickies.map((s) => ({ obj: s.m as THREE.Object3D, info: { kind: "note", title: s.def.text, body: ["A margin note from the sample analysis. Every claim links back to the papers it came from."], tag: "Sample note" } })),
+    ...polaroids.map((s) => ({ obj: s.m as THREE.Object3D, info: { kind: "photo", title: s.def.cap, body: ["Photos of the board count too: Vice reads the text in images and keeps the original untouched."], tag: "Photo upload · sample" } })),
+    ...towers.map((t, i) => ({ obj: t.g as THREE.Object3D, info: { kind: "topic", title: `${t.def.name}: ${t.def.pct} of questions`, sub: `${TOPIC_COUNTS[i]} of 142 questions in the sample papers`, body: [`Priority: ${t.def.tag.toLowerCase()}.`, "Counted from every question, never guessed by a model."], tag: "Computed evidence · sample" } })),
+    { obj: extras.laptop, info: { kind: "app", title: "Vice · Evidence", body: ["The priority matrix, computed from every question in your papers.", "Each number links back to its source file and page."], tag: "The real app" } },
+    { obj: book, info: { kind: "book", title: "Your study book", body: ["Chapters, worked solutions, 20+ drills per chapter and mock exams.", "Generated parts are always labelled as generated."], tag: "Sample guide" } },
+    { obj: mock, info: { kind: "mock", title: "Mock exam 3 (generated)", body: ["Timed and self-marked, modelled on your real papers.", "Never passed off as one of your files."], tag: "Generated practice" } },
+    { obj: mug, info: { kind: "fun", title: "Coffee, cup no. 4", body: ["Not included with Vice. Sleep is, though."], tag: "Desk" } },
+    { obj: extras.clock, info: { kind: "fun", title: "Exam o'clock", body: ["Scroll and watch the night go by."], tag: "Desk" } },
+  ];
+
+  return { extras, pickables, poke: { at: -10 }, lampSpot, boardSpot, sun, kuboFill, bulb, cone, coneMat, steam, mug, sheets, stickies, polaroids, paperPins, letters, strings, towers, suburb, cityStrings, pages, book, coverSurf, coverState, mock, mockSurf, mockState, marksSurf, kubo, phoneSurf, phoneState, dust, hls };
 }
 
 type Objs = ReturnType<typeof build>;
@@ -386,8 +404,15 @@ const T = {
   bookDown: [0.69, 0.75], mockOut: [0.72, 0.78], marking: [0.78, 0.86], sunrise: [0.86, 0.96],
 } as const;
 
+/* The laptop chapter is inserted into the old timeline: scroll progress P → story progress p. */
+export const LAP: [number, number] = [0.355, 0.455];
+const remap = (P: number) => (P < LAP[0] ? P * (0.37 / LAP[0]) : P < LAP[1] ? 0.37 : 0.37 + (P - LAP[1]) * (0.63 / (1 - LAP[1])));
+
 function update(ctx: FilmCtx, o: Objs) {
-  const { p, time, dt, camera } = ctx;
+  const { time, dt, camera } = ctx;
+  const P0 = ctx.p;
+  const p = remap(P0);
+  const lap = sstep(P0, LAP[0] + 0.012, LAP[1] - 0.02);
   const S = (k: readonly [number, number]) => sstep(p, k[0], k[1]);
 
   /* lights: night → board light → lamp off at sunrise */
@@ -411,9 +436,9 @@ function update(ctx: FilmCtx, o: Objs) {
   /* papers: desk → swirl → board */
   const lift = S(T.lift), pinT = S(T.pin), read = seg(p, T.read[0], T.read[1]);
   o.sheets.forEach((s, i) => {
-    const a = i / o.sheets.length * Math.PI * 2 + p * 9 + time * 0.25;
+    const a = i / o.sheets.length * Math.PI * 2 + p * 2.4 + time * 0.06; // a slow, readable drift
     const rad2 = 1.55 + (i % 3) * 0.35;
-    const swirl = P(0.3 + Math.cos(a) * rad2, 1.55 + (i % 4) * 0.38 + Math.sin(time * 1.3 + i) * 0.08, -0.4 + Math.sin(a) * rad2 * 0.55, Math.sin(a + i) * 0.6, a + Math.PI / 2, Math.cos(a * 1.3) * 0.5, PS * 0.95);
+    const swirl = P(0.3 + Math.cos(a) * rad2, 1.55 + (i % 4) * 0.38 + Math.sin(time * 0.7 + i) * 0.06, -0.4 + Math.sin(a) * rad2 * 0.55, Math.sin(a + i) * 0.16, a + Math.PI / 2 + Math.sin(time * 0.3 + i) * 0.12, Math.cos(a * 1.3) * 0.14, PS * 0.95);
     const [bx, by, br] = SLOTS[i];
     const pinned = P(bx, by, BOARD.z + 0.07 + i * 0.002, 0, 0, br, PS * 0.82);
     // stagger the arrival on the board
@@ -483,7 +508,7 @@ function update(ctx: FilmCtx, o: Objs) {
   o.pages.forEach((pg, i) => {
     const t = o.towers[i % o.towers.length];
     const from = P(t.def.x, 0.3, t.def.z, -Math.PI / 2, 0, 0, 0.2);
-    const a = i / o.pages.length * Math.PI * 2 + time * 0.35;
+    const a = i / o.pages.length * Math.PI * 2 + time * 0.09 + p * 1.5;
     const orbit = P(0.1 + Math.cos(a) * 2.0, 2.55 + Math.sin(a * 2) * 0.35, 0.1 + Math.sin(a) * 1.1, -0.1, -a + Math.PI / 2, Math.sin(a) * 0.2, 0.62);
     let pose = lerpPose(from, orbit, up);
     pose = lerpPose(pose, { ...bookPose, s: 0.5 }, bind);
@@ -527,6 +552,13 @@ function update(ctx: FilmCtx, o: Objs) {
   else if (p < 0.7) { const f = sstep(p, 0.53, 0.58); kp = lerpPose(onTower, lookUp, f); kp.y = mix(onTower.y, 0, sstep(f, 0.5, 1)) + Math.sin(f * Math.PI) * 0.6; mood = f < 0.95 ? "fly" : p < 0.64 ? "wow" : "happy"; look = { x: -0.4, y: 0.9 }; }
   else if (p < 0.88) { kp = lerpPose(lookUp, marking, kHop(0.72, 0.76)); mood = p > 0.76 ? "study" : "happy"; look = { x: -0.6, y: -0.6 }; }
   else { kp = lerpPose(marking, onBook, kHop(0.88, 0.93)); mood = p > 0.93 ? "cheer" : "happy"; look = { x: 0.3, y: 0.3 }; }
+  // laptop chapter: Kubo hops down and types away next to the laptop
+  const atLaptop = P(2.2, 0, -0.72, 0, rad(-78), 0, 0.5);
+  const inLap = sstep(P0, LAP[0] - 0.01, LAP[0] + 0.02) * (1 - sstep(P0, LAP[1] - 0.015, LAP[1] + 0.015));
+  if (inLap > 0.001) { kp = lerpPose(kp, atLaptop, inLap); kp.y += Math.sin(inLap * Math.PI) * 0.6 * (inLap < 0.99 ? 1 : 0); if (inLap > 0.6) { mood = "study"; look = { x: 0.8, y: -0.2 }; } }
+  // a click on Kubo makes it hop
+  const pk = (time - o.poke.at) / 0.6;
+  if (pk >= 0 && pk < 1) hop = Math.max(hop, pk);
   setPose(o.kubo.root, kp);
   o.kubo.root.rotation.y += Math.sin(time * 0.6) * 0.06;
   o.kubo.update(dt, time, mood, look, hop);
@@ -538,6 +570,8 @@ function update(ctx: FilmCtx, o: Objs) {
   ctx.hud.ky = (-v.y * 0.5 + 0.5) * ctx.H;
   ctx.hud.kv = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.1 ? 1 : 0;
 
+  updateExtras(o.extras, P0, time, sunrise, lap);
+
   /* dust drifts */
   o.dust.rotation.y = Math.sin(time * 0.05) * 0.2;
   o.dust.position.y = Math.sin(time * 0.3) * 0.05;
@@ -546,10 +580,12 @@ function update(ctx: FilmCtx, o: Objs) {
 /* ------------------------------------------------------------------ entry */
 export async function createScene(canvas: HTMLCanvasElement, opts: { light: boolean; reduced: boolean; rtl?: boolean; onProgress?: (k: number) => void }): Promise<Film> {
   const prog = opts.onProgress ?? (() => {});
-  await Promise.all([initPaperFonts(), initCollageFonts()]);
+  await Promise.all([initPaperFonts(), initCollageFonts(), initExtraFonts()]);
   prog(0.15);
   const A = await loadAssets((k) => prog(0.15 + k * 0.55));
-  return createFilm(canvas, {
+  let objs: Objs | null = null;
+  let fctx: FilmCtx | null = null;
+  const film = await createFilm(canvas, {
     keys: KEYS, light: opts.light, reduced: opts.reduced, rtl: opts.rtl,
     onProgress: (k) => prog(0.7 + k * 0.3),
     background: "#0e0d12",
@@ -557,7 +593,72 @@ export async function createScene(canvas: HTMLCanvasElement, opts: { light: bool
     shadows: true,
     exposure: 0.95,
     bloom: { strength: 0.38, radius: 0.5, threshold: 0.95 },
-    build: (ctx) => build(ctx, A),
+    dof: { aperture: 0.0016, maxblur: 0.006 },
+    grain: 0.045,
+    build: (ctx) => { fctx = ctx; objs = build(ctx, A); return objs; },
     update: (ctx, o) => update(ctx, o),
   });
+  attachPicking(film, () => objs, () => fctx);
+  return film;
+}
+
+/* ------------------------------------------------------------------ hover + click on things in the room */
+const KUBO_LINES = ["Hoo! That tickles.", "I'm reading, I promise.", "Coffee? No, I'm an owl.", "Ask me about Dijkstra.", "142 questions. I counted.", "Psst: click the papers."];
+function attachPicking(film: Film, getObjs: () => Objs | null, getCtx: () => FilmCtx | null) {
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let hovered: THREE.Object3D | null = null;
+  let last = 0;
+  const visible = (o: THREE.Object3D) => { for (let x: THREE.Object3D | null = o; x; x = x.parent) if (!x.visible) return false; return true; };
+  const glow = (obj: THREE.Object3D | null, on: boolean) => {
+    obj?.traverse((x) => {
+      const m = x as THREE.Mesh;
+      if (!m.isMesh) return;
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach((mm) => {
+        const q = mm as THREE.MeshStandardMaterial;
+        if (!q.emissive) return;
+        if (!q.userData.glow0) q.userData.glow0 = { c: q.emissive.clone(), i: q.emissiveIntensity };
+        const g0 = q.userData.glow0 as { c: THREE.Color; i: number };
+        if (on) { const dark = g0.c.r + g0.c.g + g0.c.b < 0.01; q.emissive.set(dark ? "#ffe7b0" : g0.c); q.emissiveIntensity = dark ? 0.08 : g0.i * 1.5; } else { q.emissive.copy(g0.c); q.emissiveIntensity = g0.i; }
+      });
+    });
+  };
+  const hit = (e: PointerEvent | MouseEvent) => {
+    const o = getObjs();
+    const t = e.target as Element | null;
+    if (!o || !getCtx() || t?.closest?.("a, button, .film-after, .mh, .film-pick, input, select, textarea")) return null;
+    ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, film.camera);
+    const targets: THREE.Object3D[] = [o.kubo.root, ...o.pickables.map((p) => p.obj)].filter(visible);
+    const hits = ray.intersectObjects(targets, true).filter((h) => visible(h.object));
+    if (!hits.length) return null;
+    let x: THREE.Object3D | null = hits[0].object;
+    while (x && x !== o.kubo.root && !o.pickables.some((p) => p.obj === x)) x = x.parent;
+    return x;
+  };
+  const onMove = (e: PointerEvent) => {
+    const now = performance.now();
+    if (now - last < 40) return;
+    last = now;
+    const h = hit(e);
+    if (h === hovered) return;
+    const o = getObjs();
+    if (hovered && hovered !== o?.kubo.root) glow(hovered, false);
+    hovered = h;
+    if (hovered && hovered !== o?.kubo.root) glow(hovered, true);
+    document.documentElement.classList.toggle("film-hover", !!hovered);
+  };
+  const onClick = (e: MouseEvent) => {
+    const o = getObjs(); const ctx = getCtx();
+    const h = hit(e);
+    if (!o || !ctx) return;
+    if (!h) { film.bus.onPick?.(null); return; }
+    if (h === o.kubo.root) { o.poke.at = ctx.time; film.bus.onKubo?.(KUBO_LINES[Math.floor(Math.random() * KUBO_LINES.length)]); return; }
+    const p = o.pickables.find((q) => q.obj === h);
+    if (p) film.bus.onPick?.({ ...p.info, x: e.clientX, y: e.clientY });
+  };
+  window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("click", onClick);
+  const prev = film.dispose.bind(film);
+  film.dispose = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("click", onClick); document.documentElement.classList.remove("film-hover"); prev(); };
 }

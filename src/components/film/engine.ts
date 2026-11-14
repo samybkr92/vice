@@ -8,6 +8,8 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createSky } from "./sky";
 
@@ -42,6 +44,7 @@ export interface FilmCtx {
   focus: THREE.Vector3;
   /** Values the scene publishes for the HTML layer each frame (e.g. a mascot's screen position). */
   hud: Record<string, number>;
+  bus: FilmBus;
   W: number;
   H: number;
 }
@@ -62,7 +65,14 @@ export interface FilmOptions<T> {
   sky?: boolean;
   shadows?: boolean;
   exposure?: number;
+  /** depth of field focused on the camera target (skipped on light devices) */
+  dof?: { aperture: number; maxblur: number } | null;
+  /** film grain + vignette strength (0 = off) */
+  grain?: number;
 }
+/** Something the viewer clicked in the 3D world. */
+export interface Pick { kind: string; title: string; sub?: string; body?: string[]; tag?: string; x: number; y: number }
+export interface FilmBus { onPick: ((p: Pick | null) => void) | null; onKubo: ((line: string) => void) | null }
 export interface Film {
   state: FilmState;
   camera: THREE.PerspectiveCamera;
@@ -73,6 +83,7 @@ export interface Film {
   renderOnce(): void;
   dispose(): void;
   hud: Record<string, number>;
+  bus: FilmBus;
   cleanup?: () => void;
 }
 
@@ -110,7 +121,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   const state: FilmState = { p: 0, pt: 0, mx: 0, my: 0 };
   const focus = new THREE.Vector3();
-  const ctx: FilmCtx = { scene, overlay, camera, renderer, envTex, light, rtl, reduced, state, p: 0, dt: 0, time: 0, idle: 1, tall: false, focus, hud: {}, W: 1, H: 1 };
+  const ctx: FilmCtx = { scene, overlay, camera, renderer, envTex, light, rtl, reduced, state, p: 0, dt: 0, time: 0, idle: 1, tall: false, focus, hud: {}, bus: { onPick: null, onKubo: null }, W: 1, H: 1 };
   const objs = await build(ctx);
   onProgress(0.8);
 
@@ -120,7 +131,22 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   composer.addPass(new RenderPass(scene, camera));
   const bloom = bloomOpts ? new UnrealBloomPass(new THREE.Vector2(1, 1), bloomOpts.strength, bloomOpts.radius, bloomOpts.threshold) : null;
   if (bloom) composer.addPass(bloom);
+  const bokeh = o.dof && !light ? new BokehPass(scene, camera, { focus: 5, aperture: o.dof.aperture, maxblur: o.dof.maxblur }) : null;
+  if (bokeh) composer.addPass(bokeh);
   composer.addPass(new OutputPass());
+  // film grain + vignette, after tone mapping (cheap, one full-screen pass)
+  const grainPass = o.grain ? new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uG: { value: o.grain } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; uniform float uG; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ vec4 c = texture2D(tDiffuse, vUv);
+        float n = h(vUv * 1000.0 + uT) - 0.5;
+        float v = smoothstep(1.15, 0.35, length(vUv - 0.5) * 1.35);
+        c.rgb = c.rgb * mix(0.72, 1.0, v) + n * uG;
+        gl_FragColor = c; }`,
+  }) : null;
+  if (grainPass) composer.addPass(grainPass);
 
   const posCurve = new THREE.CatmullRomCurve3(keys.map((k) => V(k[1])), false, "centripetal");
   const tgtCurve = new THREE.CatmullRomCurve3(keys.map((k) => V(k[2])), false, "centripetal");
@@ -130,7 +156,8 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   function camAt(p: number) {
     let i = 0;
     while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
-    const t = easeSine(seg(p, keys[i][0], keys[i + 1][0])); // settle at every key
+    const k = seg(p, keys[i][0], keys[i + 1][0]);
+    const t = mix(k, easeSine(k), 0.55); // a gentle settle at each key, never a full stop
     const u = (i + t) / (keys.length - 1);
     posCurve.getPoint(u, pos);
     tgtCurve.getPoint(u, tgt);
@@ -159,7 +186,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
 
   function frameUpdate(dt: number) {
     time += dt;
-    state.p += (state.pt - state.p) * (reduced ? 1 : 1 - Math.exp(-dt * 6)); // inertia
+    state.p += (state.pt - state.p) * (reduced ? 1 : 1 - Math.exp(-dt * 3.2)); // inertia: smooth, cinematic catch-up
     const p = state.p;
     ctx.p = p; ctx.dt = dt; ctx.time = time; ctx.tall = tall; ctx.W = W; ctx.H = H;
     // smoothed pointer for a gentle, always-on parallax
@@ -175,13 +202,20 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
       offX = 0;
     }
     focus.copy(tgt);
-    camera.position.set(pos.x + sm.x * (0.16 + 0.14 * ctx.idle), pos.y - sm.y * (0.1 + 0.08 * ctx.idle), pos.z);
+    // pointer/tilt parallax + a tiny handheld drift
+    camera.position.set(
+      pos.x + sm.x * (0.16 + 0.14 * ctx.idle) + Math.sin(time * 0.37) * 0.018,
+      pos.y - sm.y * (0.1 + 0.08 * ctx.idle) + Math.sin(time * 0.53 + 1.3) * 0.012,
+      pos.z + Math.sin(time * 0.29 + 0.4) * 0.015,
+    );
     camera.lookAt(tgt);
     if (tall) camera.setViewOffset(W, H, 0, H * 0.13, W, H);
     else if (offX) camera.setViewOffset(W, H, offX * W, 0, W, H);
     else camera.clearViewOffset();
 
     sky?.follow(camera, tgt, time);
+    if (bokeh) (bokeh.uniforms as unknown as Record<string, { value: number }>).focus.value = camera.position.distanceTo(tgt);
+    if (grainPass) grainPass.uniforms.uT.value = (time * 60) % 1000;
     update(ctx, objs);
   }
 
@@ -222,7 +256,7 @@ export async function createFilm<T>(canvas: HTMLCanvasElement, o: FilmOptions<T>
   onProgress(1);
 
   return {
-    state, camera, start, stop, resize, hud: ctx.hud,
+    state, camera, start, stop, resize, hud: ctx.hud, bus: ctx.bus,
     setVisible(v) { visible = v; if (v) start(); else stop(); },
     renderOnce() { frameUpdate(0); render(); },
     dispose() {

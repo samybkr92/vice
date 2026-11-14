@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilmPlayer, useFilmAutoplay } from "./FilmPlayer";
 import { Preloader } from "./Preloader";
 import { SplitText } from "./SplitText";
+import type { Pick } from "./engine";
 import { CHAPTERS, WINDOWS } from "./shots";
 import { useScrollFilm } from "./useScrollFilm";
 
@@ -37,7 +38,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
     (async () => {
       const L = (await import("lenis")).default;
       if (!alive) return;
-      lenis = new L({ lerp: 0.1, smoothWheel: true });
+      lenis = new L({ lerp: 0.075, smoothWheel: true, wheelMultiplier: 0.9 });
       lenisRef.current = lenis;
       lenis.on("scroll", ScrollTrigger.update);
       tick = (t: number) => lenis!.raf(t * 1000);
@@ -50,7 +51,7 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
   const film = useScrollFilm({ windows: WINDOWS, load, getLenis, enabled });
   const { canvasRef, trackRef, barRef, filmRef, progress, failed, active, pNow, jumpTo, scrollToP } = film;
 
-  const holds = useMemo(() => ({ board: 4200, city: 4200, book: 3600, practice: 3600, start: 0 }), []);
+  const holds = useMemo(() => ({ board: 4200, app: 4200, city: 4200, book: 3600, practice: 3600, start: 0 }), []);
   const player = useFilmAutoplay({ windows: WINDOWS, pNow, jumpTo, holds });
 
   useEffect(() => {
@@ -75,6 +76,23 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
     player.play();
   };
   const current = CHAPTERS.find((c) => c.id === active);
+
+  // clicks in the 3D room: an info card for papers/notes/towers, a new line when Kubo is poked
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [poked, setPoked] = useState<string | null>(null);
+  const [clicked, setClicked] = useState(false);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const f = filmRef.current;
+    if (!f) return undefined;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    f.bus.onPick = (p) => { setPick(p); if (p) setClicked(true); };
+    f.bus.onKubo = (line) => { setPoked(line); setClicked(true); if (t) clearTimeout(t); t = setTimeout(() => setPoked(null), 3200); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPick(null); };
+    window.addEventListener("keydown", esc);
+    return () => { f.bus.onPick = null; f.bus.onKubo = null; window.removeEventListener("keydown", esc); if (t) clearTimeout(t); };
+  }, [ready, filmRef]);
+  useEffect(() => { setPick(null); }, [active]);
 
   // Kubo's speech bubble follows the 3D owl's head (the scene publishes its screen position each frame)
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -129,8 +147,18 @@ export function FilmExperience({ signedIn }: { signedIn: boolean }) {
               </button>
             ))}
           </nav>
-          <div ref={bubbleRef} className="kubo-bubble" data-on={ready && current ? "1" : "0"} aria-hidden="true">
-            <span key={current?.id ?? "none"}>{current?.kubo}</span>
+          {pick && (
+            <div className="film-pick" role="dialog" aria-label={pick.title} style={{ left: Math.min(pick.x + 16, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340), top: Math.max(80, Math.min(pick.y - 40, (typeof window !== "undefined" ? window.innerHeight : 800) - 300)) }}>
+              {pick.tag && <p className="film-pick-tag">{pick.tag}</p>}
+              <h3>{pick.title}</h3>
+              {pick.sub && <p className="film-pick-sub">{pick.sub}</p>}
+              {pick.body && <ul>{pick.body.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+              <button type="button" className="film-pick-x" onClick={() => setPick(null)} aria-label="Close">×</button>
+            </div>
+          )}
+          {ready && !clicked && <p className="film-hint" aria-hidden="true">psst… you can click things in the room ✦</p>}
+          <div ref={bubbleRef} className="kubo-bubble" data-on={ready && (current || poked) ? "1" : "0"} aria-hidden="true">
+            <span key={poked ?? current?.id ?? "none"}>{poked ?? current?.kubo}</span>
           </div>
           <FilmPlayer player={player} chapterLabel={current ? `${current.n} · ${current.rail}` : "Vice"} barRef={playerBarRef} />
           <div className="film-progress" aria-hidden="true"><i ref={barRef as React.RefObject<HTMLElement>} /></div>
