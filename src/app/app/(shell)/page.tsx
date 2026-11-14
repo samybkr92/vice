@@ -42,6 +42,7 @@ export default async function Dashboard() {
         </KuboSay>
       </div>
 
+      <div className="corkboard">
       {exams[0] && (
         <section className="countdown" aria-label="Next exam">
           <div><p className="label">Next exam</p><h2>{exams[0].name}</h2><p className="muted small" style={{ margin: 0 }}>{exams[0].exam_date}</p></div>
@@ -55,6 +56,7 @@ export default async function Dashboard() {
         <div className="stat" role="listitem"><span className="label">Guides ready</span><strong>{readyCount}</strong></div>
         <div className="stat" role="listitem"><span className="label">Next exam</span><strong>{exams[0] ? `${days(exams[0].exam_date)} d` : "–"}</strong><small>{exams[0] ? exams[0].name : "No date set"}</small></div>
         <Link href="/app/settings/ai" className="stat stat-link" role="listitem"><span className="label">AI model</span><strong style={{ fontSize: "1.05rem" }}>{st.configured ? st.label : "Not set up"}</strong><small>{modelOk ? "Change" : "Set up"} →</small></Link>
+      </div>
       </div>
 
       {!modelOk && (
@@ -79,7 +81,7 @@ export default async function Dashboard() {
               const done = [s.files, s.analysis, s.generating, s.guide];
               const next = nextStepFor(p.id, s);
               return (
-                <article key={p.id} className="card project-card">
+                <article key={p.id} className="card project-card folder">
                   <div className="row spread" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
                     <Ring value={done.filter(Boolean).length} total={4} />
                     <h3 style={{ margin: 0, flex: 1 }}><Link href={`/app/projects/${p.id}`} className="stretched">{p.name}</Link></h3>
@@ -99,11 +101,11 @@ export default async function Dashboard() {
 
       {(exams.length > 0 || guides.length > 0) && (
         <div className="grid2" style={{ marginTop: "2rem" }}>
-          <section className="card" aria-labelledby="up-h">
+          <section className="card index-card" aria-labelledby="up-h">
             <h3 id="up-h">Upcoming exams</h3>
             {exams.length ? <ul className="plain">{exams.map((e, i) => <li key={i} className="row spread"><Link href={`/app/projects/${e.project_id}`}>{e.name}</Link><span className="muted small">{e.exam_date} · {days(e.exam_date)} d</span></li>)}</ul> : <p className="small muted">No exam dates set. Add them in a project&apos;s Settings to get a dated study plan.</p>}
           </section>
-          <section className="card" aria-labelledby="rg-h">
+          <section className="card index-card ic-2" aria-labelledby="rg-h">
             <h3 id="rg-h">Recent guides</h3>
             {guides.length ? <ul className="plain">{guides.map((g) => <li key={g.id} className="row spread"><Link href={`/app/guides/${g.id}`}>{g.module} · v{g.version_no}</Link><span className="muted small">{g.created_at.slice(0, 10)}{g.status === "complete_with_gaps" ? " · with gaps" : ""}</span></li>)}</ul> : <p className="small muted">Guides you generate appear here.</p>}
           </section>

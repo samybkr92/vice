@@ -10,7 +10,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         <NavLink href="/app/settings/ai" className="subtab">AI model</NavLink>
         <NavLink href="/app/settings/account" className="subtab">Account &amp; data</NavLink>
       </nav>
-      <div className="subtab-body">{children}</div>
+      <div className="sheet subtab-body">{children}</div>
     </main>
   );
 }
