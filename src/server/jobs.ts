@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { all, get, json, newId, now, run } from "./db";
 import { NotFound } from "./repo";
+import { stashOidcToken } from "./ai/oidc";
 
 /**
  * Background jobs backed by the database; safe with several server instances.
@@ -145,6 +146,7 @@ export async function resumeInterrupted() {
 }
 
 export function kick() {
+  stashOidcToken(); // the AI Gateway token of this request outlives it in after()
   if (state.running) return;
   state.running = true;
   const work = loop()

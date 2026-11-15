@@ -186,10 +186,11 @@ export async function extract(bytes: Uint8Array, type: DetectedType, mime: strin
         pageCount,
         truncated,
         flags: ["needs-ocr"],
-        unreadableReason:
-          type === "image"
-            ? "This is an image. Reading it needs OCR, and no OCR provider is configured."
-            : "No selectable text was found (probably a scan). Reading it needs OCR, and no OCR provider is configured.",
+        unreadableReason: ocr
+          ? (type === "image" ? "This image could not be transcribed (the AI model did not answer). Delete it and upload it again to retry." : "No selectable text was found (probably a scan) and the AI model could not transcribe it. Delete it and upload it again to retry.")
+          : type === "image"
+            ? "This is an image. Reading it needs OCR: turn on an AI model that can read images in Settings → AI."
+            : "No selectable text was found (probably a scan). Reading it needs OCR: turn on an AI model that can read images in Settings → AI.",
       };
     }
   } else if (empty > 0) {

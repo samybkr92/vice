@@ -77,6 +77,12 @@ const MIGRATIONS: string[] = [
     model TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(user_id, provider));
   ALTER TABLE users ADD COLUMN ai_active TEXT NOT NULL DEFAULT 'operator';
   `,
+  `
+  CREATE INDEX usage_user_at ON usage_ledger(user_id, at);
+  CREATE TABLE upload_parts (upload_id TEXT NOT NULL, user_id TEXT NOT NULL, project_id TEXT NOT NULL, part_no INTEGER NOT NULL, data BYTEA NOT NULL, created_at TEXT NOT NULL,
+    PRIMARY KEY(upload_id, part_no));
+  CREATE INDEX upload_parts_created ON upload_parts(created_at);
+  `,
 ];
 
 interface Result {
