@@ -11,7 +11,7 @@ process.env.PROJECT_TOKEN_BUDGET = "0";
 const { run, get, newId, now } = await import("@/server/db");
 const repo = await import("@/server/repo");
 const jobs = await import("@/server/jobs");
-const { storeUpload } = await import("@/server/uploads");
+const { storeUpload, storeUploadPart, UploadLimit } = await import("@/server/uploads");
 const { storage } = await import("@/server/storage");
 const provider = await import("@/server/ai/provider");
 const { fixtureProvider } = await import("@/server/ai/fixture");
@@ -73,6 +73,26 @@ describe("end-to-end pipeline with the fixture provider", () => {
   it("rejects unsupported uploads and enforces ownership on upload", async () => {
     await expect(storeUpload(alice, projectId, "x.exe", new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 255, 255, 0, 0]))).rejects.toBeInstanceOf(UploadRejected);
     await expect(storeUpload(bob, projectId, "a.txt", new TextEncoder().encode("hello world"))).rejects.toBeInstanceOf(repo.NotFound);
+  });
+
+  it("large files arrive in parts, are reassembled byte-identical, and parts are private to their owner", async () => {
+    const whole = fx("cours-algo.txt");
+    const a = whole.slice(0, 700), b = whole.slice(700);
+    const uploadId = "upl_" + "a".repeat(20);
+    expect(await storeUploadPart(alice, projectId, { uploadId, part: 0, parts: 2, name: "big/../cours.txt", bytes: a })).toEqual({ done: false, received: 1 });
+    await expect(storeUploadPart(bob, projectId, { uploadId, part: 1, parts: 2, name: "x", bytes: b })).rejects.toBeInstanceOf(repo.NotFound);
+    const r = await storeUploadPart(alice, projectId, { uploadId, part: 1, parts: 2, name: "big/../cours.txt", bytes: b });
+    expect(r.done).toBe(true);
+    const f = await repo.getFile(alice, (r as { fileId: string }).fileId);
+    expect(f.filename).toBe("cours.txt");
+    expect(Buffer.from(await storage().get(f.storageKey)).equals(Buffer.from(whole))).toBe(true);
+    expect((await get<{ n: number }>("SELECT COUNT(*)::int AS n FROM upload_parts WHERE upload_id = ?", uploadId))!.n).toBe(0);
+    // a missing part is reported, not silently stored as a truncated original
+    await expect(storeUploadPart(alice, projectId, { uploadId: "upl_" + "b".repeat(20), part: 1, parts: 2, name: "x", bytes: b })).rejects.toMatchObject({ status: 409 });
+    await expect(storeUploadPart(alice, projectId, { uploadId: "../etc", part: 0, parts: 1, name: "x", bytes: b })).rejects.toBeInstanceOf(UploadLimit);
+    await expect(storeUploadPart(alice, projectId, { uploadId, part: 0, parts: 999, name: "x", bytes: b })).rejects.toMatchObject({ status: 413 });
+    await jobs.drain();
+    await repo.deleteFile(alice, f.id);
   });
 
   it("student corrections to the inventory persist and are respected", async () => {
@@ -345,6 +365,14 @@ describe("model provider failure paths", () => {
     process.env.PROJECT_TOKEN_BUDGET = "10";
     await expect(provider.generateStructured(ctx({}), req)).rejects.toMatchObject({ kind: "budget" });
     process.env.PROJECT_TOKEN_BUDGET = "0";
+    // the shared model has a daily allowance per student; the student's own key never does
+    const carol = await user("daily-cap@example.com");
+    await run("INSERT INTO usage_ledger (user_id, project_id, job_id, provider, model, task, input_tokens, output_tokens, at) VALUES (?,?,?,?,?,?,?,?,?)", carol, projectId, null, "gateway", "m", "t", 900, 200, now());
+    process.env.USER_DAILY_TOKENS = "1000";
+    const shared = { ...ctx({ realAI: true, generate: async () => ({ text: '{"ok":true}', inputTokens: 1, outputTokens: 1 }) }), userId: carol };
+    await expect(provider.generateStructured(shared, req)).rejects.toMatchObject({ kind: "budget" });
+    await expect(provider.generateStructured({ ...shared, provider: { ...shared.provider, byok: true } }, req)).resolves.toEqual({ ok: true });
+    delete process.env.USER_DAILY_TOKENS;
   });
   it("a failing provider leaves a recoverable guide; retry resumes without redoing finished sections", async () => {
     let fail = true;

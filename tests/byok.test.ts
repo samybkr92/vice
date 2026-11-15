@@ -205,3 +205,39 @@ describe("OpenAI-compatible adapter against a mocked endpoint", () => {
     spy.mockRestore();
   });
 });
+
+describe("Vice AI (Vercel AI Gateway) and vision OCR", () => {
+  it("authenticates with the deployment's OIDC token, sends scans inline as base64 and splits pages", async () => {
+    const seen: { url: string; auth?: string; body: any }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      seen.push({ url, auth: (init.headers as Record<string, string>).authorization, body: JSON.parse(init.body as string) });
+      return new Response(JSON.stringify({ choices: [{ message: { content: "=== PAGE 1 ===\nExercice 1\n=== PAGE 2 ===\nExercice 2" }, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 5 } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    let token = "oidc-1";
+    const p = compat.openAiCompatibleProvider({ id: "gateway", label: "Vice AI", baseUrl: "https://ai-gateway.vercel.sh/v1", apiKey: () => token, model: "google/gemini-2.5-flash", jsonMode: true, maxOut: 8000, vision: true, fetchImpl });
+    const r = await p.transcribe!(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), "image/png", new AbortController().signal);
+    expect(r.pages).toEqual(["Exercice 1", "Exercice 2"]);
+    expect(seen[0].url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
+    expect(seen[0].auth).toBe("Bearer oidc-1");
+    expect(seen[0].body.messages[1].content[0].image_url.url).toMatch(/^data:image\/png;base64,/);
+    token = "oidc-2"; // tokens rotate: each call reads the current one
+    await p.transcribe!(new TextEncoder().encode("%PDF-1.4"), "application/pdf", new AbortController().signal);
+    expect(seen[1].auth).toBe("Bearer oidc-2");
+    expect(seen[1].body.messages[1].content[0].file.file_data).toMatch(/^data:application\/pdf;base64,/);
+    expect(compat.openAiCompatibleProvider({ label: "x", baseUrl: "https://x.test/v1", model: "m", jsonMode: false, maxOut: 10 }).transcribe).toBeUndefined();
+  });
+
+  it("is selected by AI_PROVIDER=gateway and reports an exhausted credit as a budget problem", async () => {
+    process.env.AI_PROVIDER = "gateway";
+    process.env.AI_GATEWAY_API_KEY = "gw-test";
+    expect(provider.providerStatus()).toMatchObject({ id: "gateway", configured: true });
+    const p = (await provider.getProvider())!;
+    expect(p.id).toBe("gateway");
+    expect(typeof p.transcribe).toBe("function");
+    const out = compat.openAiCompatibleProvider({ label: "x", vendor: "Vice AI", baseUrl: "https://x.test/v1", model: "m", jsonMode: false, maxOut: 10, fetchImpl: (async () => new Response("{}", { status: 402 })) as unknown as typeof fetch });
+    await expect(out.generate({ task: "t", system: "s", user: "u", maxTokens: 5, signal: new AbortController().signal })).rejects.toMatchObject({ kind: "budget" });
+    process.env.AI_PROVIDER = "none";
+    delete process.env.AI_GATEWAY_API_KEY;
+  });
+});
+

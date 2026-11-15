@@ -18,7 +18,7 @@ export async function ingestJob(ctx: JobCtx) {
   let done = 0;
 
   let ocr: OcrFn | undefined;
-  if (config.ocrProvider === "model") {
+  if (config.ocrProvider !== "none") {
     const provider = await getProvider(userId);
     if (provider?.transcribe) {
       ocr = async (bytes, mime) => {

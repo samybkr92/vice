@@ -35,7 +35,7 @@ export interface GenerateResult {
 }
 
 export interface ModelProvider {
-  id: "anthropic" | "openai-compatible" | "fixture";
+  id: "anthropic" | "openai-compatible" | "gateway" | "fixture";
   /** Who runs the model, for messages ("Google Gemini"). */
   vendor?: string;
   /** True when the student supplied the API key: usage is on their account, not the operator's. */
@@ -75,6 +75,10 @@ export function providerStatus(): ProviderStatus {
       return config.openaiBaseUrl && config.openaiModel
         ? { id: "openai-compatible", configured: true, label: "Self-hosted model", model: config.openaiModel, note: `OpenAI-compatible endpoint at ${safeHost(config.openaiBaseUrl)}. Quality depends on the model you run.`, ...base }
         : { id: "openai-compatible", configured: false, label: "Self-hosted model", model: null, note: "OPENAI_COMPAT_BASE_URL and OPENAI_COMPAT_MODEL must both be set.", ...base };
+    case "gateway":
+      return process.env.VERCEL || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
+        ? { id: "gateway", configured: true, label: "Vice AI", model: config.gatewayModel, note: "Included with Vice: a shared model with a daily allowance per student. Add your own free key in Settings → AI for unlimited use.", ...base }
+        : { id: "gateway", configured: false, label: "Vice AI", model: config.gatewayModel, note: "AI_PROVIDER=gateway needs a Vercel deployment (OIDC) or AI_GATEWAY_API_KEY.", ...base };
     case "fixture":
       return { id: "fixture", configured: true, label: "Fixture provider (test data, not AI)", model: "fixture-1", note: "Deterministic placeholder content for automated tests. Do not use for real study.", priceIn: 0, priceOut: 0 };
     default:
@@ -162,6 +166,7 @@ export async function getProvider(userId?: string): Promise<ModelProvider | null
   if (!st.configured) return null;
   if (st.id === "anthropic") return (await import("./anthropic")).anthropicProvider();
   if (st.id === "openai-compatible") return (await import("./openai-compatible")).operatorCompatibleProvider();
+  if (st.id === "gateway") return (await import("./openai-compatible")).gatewayProvider();
   if (st.id === "fixture") return (await import("./fixture")).fixtureProvider();
   return null;
 }
@@ -182,10 +187,16 @@ export async function projectTokensUsed(projectId: string): Promise<number> {
   return (await get<{ n: number }>("SELECT COALESCE(SUM(input_tokens + output_tokens), 0)::float8 AS n FROM usage_ledger WHERE project_id = ?", projectId))!.n;
 }
 
+/** Tokens this student spent on the shared model in the last 24 hours (their own keys are not counted). */
+export async function userTokensToday(userId: string): Promise<number> {
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  return (await get<{ n: number }>("SELECT COALESCE(SUM(input_tokens + output_tokens), 0)::float8 AS n FROM usage_ledger WHERE user_id = ? AND at >= ? AND provider NOT LIKE 'byok:%'", userId, since))!.n;
+}
+
 export async function recordUsage(ctx: AiContext, task: string, inputTokens: number, outputTokens: number) {
   await run(
     "INSERT INTO usage_ledger (user_id, project_id, job_id, provider, model, task, input_tokens, output_tokens, at) VALUES (?,?,?,?,?,?,?,?,?)",
-    ctx.userId, ctx.projectId, ctx.jobId ?? null, ctx.provider.id, ctx.provider.model, task, inputTokens, outputTokens, now(),
+    ctx.userId, ctx.projectId, ctx.jobId ?? null, ctx.provider.byok ? `byok:${ctx.provider.id}` : ctx.provider.id, ctx.provider.model, task, inputTokens, outputTokens, now(),
   );
 }
 
@@ -222,6 +233,8 @@ async function callOnce(ctx: AiContext, req: Omit<GenerateRequest, "signal">): P
     if (ctx.signal?.aborted) throw new ProviderError("cancelled", "Cancelled.");
     if (!ctx.provider.byok && config.projectTokenBudget > 0 && (await projectTokensUsed(ctx.projectId)) >= config.projectTokenBudget)
       throw new ProviderError("budget", "This project has used its model budget. Raise PROJECT_TOKEN_BUDGET or start a new project.");
+    if (!ctx.provider.byok && ctx.provider.realAI && config.userDailyTokens > 0 && (await userTokensToday(ctx.userId)) >= config.userDailyTokens)
+      throw new ProviderError("budget", "You have used today's included AI allowance. Finished sections are kept: come back tomorrow, or add your own free key in Settings → AI to continue now.");
     if (!(await rateLimit(`ai:${ctx.userId}`, 600, 3600))) throw new ProviderError("rate_limit", "Hourly model-call limit reached for this account. Try again later.");
     if (ctx.signal?.aborted) throw new ProviderError("cancelled", "Cancelled."); // the database lookups above are async
     const timeout = AbortSignal.timeout(ctx.timeoutMs ?? config.aiTimeoutMs);

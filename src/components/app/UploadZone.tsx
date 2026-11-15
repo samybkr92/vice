@@ -8,6 +8,43 @@ interface Item {
   size: number;
   state: "waiting" | "uploading" | "done" | "error";
   error?: string;
+  /** 0..1 while a large file goes up in parts */
+  progress?: number;
+}
+
+/** Must match PART_BYTES on the server: the platform caps one request body at 4.5 MB. */
+const PART = 3 * 1024 * 1024;
+
+async function send(projectId: string, f: File, onProgress: (p: number) => void): Promise<string | null> {
+  if (f.size <= PART) {
+    const fd = new FormData();
+    fd.set("file", f);
+    const r = await fetch(`/api/projects/${projectId}/files`, { method: "POST", body: fd });
+    const body = await r.json().catch(() => ({}));
+    return r.ok ? null : (body.error ?? "Upload failed.");
+  }
+  const parts = Math.ceil(f.size / PART);
+  const uploadId = `upl_${crypto.randomUUID().replace(/-/g, "")}`;
+  for (let i = 0; i < parts; i++) {
+    let r: Response | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        r = await fetch(`/api/projects/${projectId}/files`, {
+          method: "POST",
+          headers: { "content-type": "application/octet-stream", "x-upload-id": uploadId, "x-part": String(i), "x-parts": String(parts), "x-filename": encodeURIComponent(f.name) },
+          body: f.slice(i * PART, Math.min(f.size, (i + 1) * PART)),
+        });
+        if (r.ok || r.status < 500) break;
+      } catch {
+        r = null;
+      }
+      await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
+    }
+    if (!r) return "Network error. Check your connection and try again.";
+    if (!r.ok) return ((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Upload failed.";
+    onProgress((i + 1) / parts);
+  }
+  return null;
 }
 
 export function UploadZone({ projectId, maxMb }: { projectId: string; maxMb: number }) {
@@ -31,11 +68,8 @@ export function UploadZone({ projectId, maxMb }: { projectId: string; maxMb: num
       }
       patch(i, { state: "uploading" });
       try {
-        const fd = new FormData();
-        fd.set("file", f);
-        const r = await fetch(`/api/projects/${projectId}/files`, { method: "POST", body: fd });
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok) patch(i, { state: "error", error: body.error ?? "Upload failed." });
+        const err = await send(projectId, f, (p) => patch(i, { progress: p }));
+        if (err) patch(i, { state: "error", error: err });
         else patch(i, { state: "done" });
       } catch {
         patch(i, { state: "error", error: "Network error. Check your connection and try again." });
@@ -72,7 +106,7 @@ export function UploadZone({ projectId, maxMb }: { projectId: string; maxMb: num
         <ul className="log" style={{ marginTop: "0.75rem" }} aria-live="polite" aria-label="Upload status">
           {items.map((it, i) => (
             <li key={i} className={it.state === "error" ? "error" : ""}>
-              {it.state === "done" ? "✓" : it.state === "error" ? "✕" : it.state === "uploading" ? "↑" : "·"} {it.name} — {it.state === "error" ? it.error : it.state === "done" ? "received, being read" : it.state}
+              {it.state === "done" ? "✓" : it.state === "error" ? "✕" : it.state === "uploading" ? "↑" : "·"} {it.name} — {it.state === "error" ? it.error : it.state === "done" ? "received, being read" : it.state === "uploading" && it.progress != null ? `uploading ${Math.round(it.progress * 100)}%` : it.state}
             </li>
           ))}
         </ul>
